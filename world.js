@@ -38,17 +38,16 @@ try {
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-const PAPER = '#fbf8f1', scene = new THREE.Scene();
+const scene = new THREE.Scene();
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
 const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
-function paintSky(t, wash) {
-  const paper = mix(PAPER, '#23295a', t), on = (c) => mix(paper, c, wash);
+function paintSky(t) {
   const x = skyC.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, on(mix('#58b0e6', '#0b1038', t))); g.addColorStop(0.3, on(mix('#a5dbf2', '#2b2c6b', t))); g.addColorStop(0.46, on(mix('#e6f5f2', '#6a4a8c', t)));
+  g.addColorStop(0, mix('#58b0e6', '#0b1038', t)); g.addColorStop(0.3, mix('#a5dbf2', '#2b2c6b', t)); g.addColorStop(0.46, mix('#e6f5f2', '#6a4a8c', t));
   x.fillStyle = g; x.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
 }
-scene.fog = new THREE.Fog(PAPER, 60, 150);
+scene.fog = new THREE.Fog('#d3ecf0', 60, 150);
 const camera = new THREE.PerspectiveCamera(36, 1, 1, 420);
 const air = new THREE.HemisphereLight('#f2f8ff', '#d8b596', 2.1);
 scene.add(air);
@@ -90,33 +89,26 @@ const free = (x, z) => {
 const scenery = {};
 await new GLTFLoader().loadAsync('./models/scenery.glb').then((m) => m.scene.traverse((o) => { if (o.isMesh) scenery[o.name] = o; })).catch((e) => console.error('The scenery did not load', e));
 
-/* ---------- a blank canvas: everything grows, then takes its colour, as the front passes it ---------- */
-const front = { value: -90 }, wash = { value: 0 }; // how far east the picture has got, and how strong its colours are
-const GROW = `attribute vec3 root; uniform float front; varying float vPaint;
-  vec3 grow(vec3 p){ float t = clamp((front - root.z) / 6., 0., 1.) - 1., g = 1. + 2.4 * t * t * t + 1.4 * t * t; return vec3(root.xy + (p.xz - root.xy) * min(g, 1.04), p.y * g).xzy; }`;
-const LAND = `uniform float front; varying float vPaint; varying vec3 vAt;`;
+/* ---------- a blank page: the pencil pass at the end of this file draws whatever the front has reached ---------- */
+const front = { value: -170 }, wash = { value: 0 }; // how far east the drawing has got, and how much of the sky is coloured in
+const GROW = `attribute vec3 root; uniform float front;
+  vec3 grow(vec3 p){ float t = clamp((front + 24. - root.z) / 6., 0., 1.) - 1., g = 1. + t * t * t; return vec3(root.xy + (p.xz - root.xy) * g, p.y * g).xzy; }`;
 const PLACE = `vec4 grown = vec4(transformed, 1.);
   #ifdef USE_INSTANCING
     grown = instanceMatrix * grown;
   #endif
-  grown.xyz = grow(grown.xyz); vPaint = smoothstep(3., 11., front - root.z);
-  vec4 mvPosition = modelViewMatrix * grown; gl_Position = projectionMatrix * mvPosition;`;
-function sketch(m, flat) { // teach a material to start as paper; flat is for land and water, painted with a wobbly edge
+  grown.xyz = grow(grown.xyz); vec4 mvPosition = modelViewMatrix * grown; gl_Position = projectionMatrix * mvPosition;`;
+function growing(m) { // pieces stay hidden until just before they are drawn, and late plants sprout
   const before = m.onBeforeCompile;
   m.onBeforeCompile = (sh, ren) => {
-    before.call(m, sh, ren); sh.uniforms.front = front; sh.uniforms.wash = wash;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (flat ? LAND : GROW));
-    if (flat) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', 'vPaint = smoothstep(0., 5., front + 3. - position.x); vec3 objectNormal = mix(vec3(0., 1., 0.), normal, vPaint);').replace('#include <begin_vertex>', 'vec3 transformed = position; vAt = position; if (position.y > -2.21 && position.y < 0.) transformed.y *= max(vPaint, ' + (flat === 'sea' ? '1.' : '0.') + ');');
-    else sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', PLACE).replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * grown;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float front, wash; varying float vPaint; varying vec3 vAt;'.replace(flat ? '' : ' varying vec3 vAt;', ''))
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float paint = ${flat ? 'smoothstep(0., 2.2, front - vAt.x + sin(vAt.z * .55) * 1.6 + sin(vAt.z * 1.7 + vAt.x) * .7)' : 'vPaint'};
-        diffuseColor = vec4(mix(vec3(.86, .87, .9), diffuseColor.rgb, paint * mix(.62, 1., wash)), mix(1., diffuseColor.a, paint));`)
-      .replace('#include <lights_lambert_fragment>', 'totalEmissiveRadiance *= paint;\n#include <lights_lambert_fragment>');
+    before.call(m, sh, ren); sh.uniforms.front = front;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GROW).replace('#include <project_vertex>', PLACE).replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * grown;');
   };
-  m.customProgramCacheKey = () => 'sketch' + (flat || '') + before.toString();
+  m.customProgramCacheKey = () => 'growing' + before.toString();
   return m;
 }
+// the cat and its dotted line are always drawn: they mark their pixels for the pencil pass
+const always = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = .5;'); }; return m; };
 const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // shadows grow too
 shade.onBeforeCompile = (sh) => { sh.uniforms.front = front; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GROW).replace('#include <project_vertex>', PLACE); };
 // plants keep filling in long after the cat has passed: sparse at the start of the walk, everything at once by the end
@@ -163,11 +155,11 @@ function model(...names) { // a Blender piece, standing on the current spot
   }
 }
 const panes = new Set(['#ffe3a1', '#54707f', '#c8dfe8', '#b9d8ea', '#6d6a68']), glazing = [];
-let trim = '#f3e6d2'; // window frames, set by each building
+let trim = '#f3e6d2'; // cornices, set by each building
 const plane = (c, x, y, z, w, h, ry = 0) => { // window panes: lit ones, and some others, come on at night
   if (!panes.has(c)) return add(new THREE.PlaneGeometry(w, h), c, x, y, z, 0, ry);
   const m = new THREE.Matrix4().compose(pos.set(x, y, z), quat.setFromEuler(eul.set(0, ry, 0)), new THREE.Vector3(w, h, 1)).premultiply(base);
-  glazing.push({ root: root || [m.elements[12], m.elements[14]], m, c: tint(c), t: tint(trim), g: c === '#ffe3a1' || rnd() < 0.42 ? 1 : 0 });
+  glazing.push({ root: root || [m.elements[12], m.elements[14]], m, c: tint(c), g: c === '#ffe3a1' || rnd() < 0.42 ? 1 : 0 });
 };
 const rounded = (w, h, r, S = THREE.Shape) => { // a rounded rectangle, centred
   const s = new S(), x = w / 2, y = h / 2;
@@ -435,7 +427,7 @@ stillMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night; varying float vGlow;')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += night * (vGlow > 1.5 ? vColor.rgb * 1.1 : vGlow * vec3(1.35, .74, .27));');
 };
-const glowMat = stillMat.onBeforeCompile; sketch(stillMat);
+const glowMat = stillMat.onBeforeCompile; growing(stillMat);
 const stillMesh = new THREE.Mesh(still, stillMat); stillMesh.customDepthMaterial = shade;
 // many copies of one shape, split by city so that places out of view cost nothing
 function scatter(geo, material, items, place, shadow) {
@@ -450,14 +442,13 @@ function scatter(geo, material, items, place, shadow) {
   }
 }
 {
-  // every window: a pane that can light up, and a raised frame with a sill
-  const paneMat = new THREE.MeshLambertMaterial(); paneMat.onBeforeCompile = glowMat; sketch(paneMat);
-  const pane = new THREE.ShapeGeometry(rounded(1, 1, 0.16), 4), ring = rounded(1.26, 1.18, 0.2); ring.holes.push(rounded(0.98, 0.98, 0.15, THREE.Path));
-  const frame = new THREE.ExtrudeGeometry(ring, { depth: 0.05, bevelEnabled: false, curveSegments: 2 }), sill = new THREE.BoxGeometry(1.42, 0.12, 0.15).translate(0, -0.6, 0.06);
-  const x = (p) => p.m.elements[12], matrix = (p) => p.m, frameMat = sketch(new THREE.MeshLambertMaterial()), root = (p) => [p.root[0], p.root[1], p.root[0]];
+  // windows: a faint smudge by day, so the outlines of the buildings lead; the lit ones shine at night
+  const paneMat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false }); growing(paneMat);
+  const grown = paneMat.onBeforeCompile; paneMat.onBeforeCompile = (sh, ren) => { glowMat(sh); grown(sh, ren); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a = mix(.2, vGlow, night);'); }; paneMat.customProgramCacheKey = () => 'pane';
+  const pane = new THREE.ShapeGeometry(rounded(1, 1, 0.16), 4);
+  const x = (p) => p.m.elements[12], matrix = (p) => p.m, root = (p) => [p.root[0], p.root[1], p.root[0]];
   scatter(pane, paneMat, glazing, { x, matrix, color: (p) => p.c, glow: (p) => p.g, root });
-  for (const g of [frame, sill]) scatter(g, frameMat, glazing, { x, matrix, color: (p) => p.t, root });
-  const bark = sketch(new THREE.MeshLambertMaterial({ vertexColors: true })), born = new Map(), treeAt = (t) => { const k = t[0] + ',' + t[1]; if (!born.has(k)) born.set(k, plantAt(t[0])); return born.get(k); };
+  const bark = growing(new THREE.MeshLambertMaterial({ vertexColors: true })), born = new Map(), treeAt = (t) => { const k = t[0] + ',' + t[1]; if (!born.has(k)) born.set(k, plantAt(t[0])); return born.get(k); };
   for (const [name, list] of Object.entries(grove)) if (scenery[name]) scatter(scenery[name].geometry, bark, list, { x: (t) => t[0], matrix: ([x, z, r, k]) => at(x, z, r, 0, k), color: (t) => tint(t[4]), root: (t) => [t[0], t[1], treeAt(t)] }, true);
   home();
 }
@@ -483,15 +474,15 @@ let deepSea;
     k.toArray(c, i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
-  const land = new THREE.Mesh(g, sketch(new THREE.MeshLambertMaterial({ vertexColors: true }), 'land')); land.receiveShadow = true;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 300).rotateX(-PI / 2), sketch(new THREE.MeshLambertMaterial({ color: '#6fc3d8', transparent: true, opacity: 0.72 }), 'sea'));
+  const land = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); land.receiveShadow = true;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 300).rotateX(-PI / 2), new THREE.MeshLambertMaterial({ color: '#6fc3d8', transparent: true, opacity: 0.72 }));
   sea.position.y = -0.42; sea.receiveShadow = true;
   const deep = new THREE.Mesh(new THREE.PlaneGeometry(420, 300).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#4e9db5' })); deep.position.y = -2.25;
   scene.add(land, sea, deep); deepSea = deep.material;
 }
 
 /* ---------- lettering ---------- */
-await Promise.race([Promise.all([document.fonts.load('600 40px Fredoka'), document.fonts.load('800 40px Overpass')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([Promise.all([document.fonts.load('italic 400 40px "Playfair Display"'), document.fonts.load('800 40px Overpass')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 function lettering(text, font, color, h) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font;
   c.width = x.measureText(text).width + 24; c.height = 150; x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 80);
@@ -499,7 +490,7 @@ function lettering(text, font, color, h) {
   return new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 const painted = [];
-const words = (t, x, z, h, c, y = 0.06) => { const m = lettering(t, '600 120px Fredoka', c, h); m.rotation.x = -PI / 2; m.position.set(x, y, z); scene.add(m); painted.push(m.material); bud(m, x + 4); };
+const words = (t, x, z, h, c, y = 0.06) => { const m = lettering(t, 'italic 400 120px "Playfair Display"', c, h); m.rotation.x = -PI / 2; m.position.set(x, y, z); scene.add(m); painted.push(m.material); bud(m, x + 4); };
 words('New York', 50.6, 9, 3.4, '#b5533f'); words('Toronto', 1, -5.7, 2.5, '#3b6f8c'); words('Waterloo', -34, 7.5, 2.8, '#a8501f'); words('Brooklyn', 79, 7, 1.9, '#b5533f');
 words('Lake Ontario', -1.5, 6.6, 2.6, '#ffffff', -0.36); words('East River', 66, 10.4, 1.6, '#ffffff', -0.36);
 const face = (t, x, y, z, h, c) => { const m = lettering(t, '800 110px Overpass', c, h); m.position.set(x, y, z); scene.add(bud(m, x + 6)); return m.material; };
@@ -529,7 +520,7 @@ const catIn = new GLTFLoader().loadAsync('./models/cat.glb').then(({ scene: cat 
     if (o.isBone) bones[o.name] = o;
     if (/^(eye|glint)/.test(o.name)) (bones.eyes ??= []).push(o);
     if (!o.isMesh) return;
-    o.castShadow = o.name !== 'whiskers'; o.receiveShadow = true; o.frustumCulled = false;
+    o.castShadow = o.name !== 'whiskers'; o.receiveShadow = true; o.frustumCulled = false; always(o.material);
   });
   hero.add(cat);
 }).catch((e) => console.error('The cat did not load', e));
@@ -574,7 +565,7 @@ const doors = [{ x: -53.6, z: -3.3, panel: 'career', item: 'edu', label: 'Go ins
 const NP = 260, fp = new Float32Array(NP * 3), fc = new Float32Array(NP * 3), fr = Array.from({ length: NP }, () => random());
 for (let i = 0; i < NP; i++) { fp[i * 3] = random() * 44; fp[i * 3 + 1] = random() * 14; fp[i * 3 + 2] = random() * 34; }
 const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3));
-const flakes = new THREE.Points(fg, new THREE.PointsMaterial({ size: 0.2, vertexColors: true })); flakes.frustumCulled = false; scene.add(flakes);
+const flakes = new THREE.Points(fg, new THREE.PointsMaterial({ size: 0.2, vertexColors: true, transparent: true, depthWrite: false })); flakes.frustumCulled = false; scene.add(flakes);
 const fallC = fall.map((c) => new THREE.Color(c)), springC = spring.map((c) => new THREE.Color(c)), white = new THREE.Color('#fff');
 const wrap = (p, c, r) => c - r / 2 + ((((p - c + r / 2) % r) + r) % r);
 
@@ -602,9 +593,9 @@ const petals = (() => { // five petals round a middle, merged into one shape
   const birth = bloomAt.map(([x, , y]) => (y ? x + 3 : plantAt(x))), root = ([x, z], i) => [x, z, birth[i]];
   const turns = bloomAt.map(() => [0.8 + random() * 0.6, random() * 1.4 - 0.7, random()]), x = (p) => p[0];
   const matrix = ([x, z, y = 0], i) => m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, turns[i][1], 0)), new THREE.Vector3().setScalar(turns[i][0]));
-  scatter(petals, sketch(new THREE.MeshLambertMaterial()), bloomAt, { x, matrix, root, color: ([x, z], i) => hues[floor(abs(sin(x * 0.35) * 2.5 + sin(z * 0.5) * 2.5 + turns[i][2])) % 5] }, !phone);
-  scatter(new THREE.SphereGeometry(0.07, 7, 4).translate(0, 0.45, 0.02), sketch(new THREE.MeshLambertMaterial({ color: '#f7c23c' })), bloomAt, { x, matrix, root });
-  scatter(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 5, 1, true).translate(0, 0.2, 0), sketch(new THREE.MeshLambertMaterial({ color: '#6fa653' })), bloomAt, { x, matrix, root });
+  scatter(petals, growing(new THREE.MeshLambertMaterial()), bloomAt, { x, matrix, root, color: ([x, z], i) => hues[floor(abs(sin(x * 0.35) * 2.5 + sin(z * 0.5) * 2.5 + turns[i][2])) % 5] }, !phone);
+  scatter(new THREE.SphereGeometry(0.07, 7, 4).translate(0, 0.45, 0.02), growing(new THREE.MeshLambertMaterial({ color: '#f7c23c' })), bloomAt, { x, matrix, root });
+  scatter(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 5, 1, true).translate(0, 0.2, 0), growing(new THREE.MeshLambertMaterial({ color: '#6fa653' })), bloomAt, { x, matrix, root });
 }
 const flutter = Array.from({ length: 16 }, (_, i) => {
   const [x, z] = bloomAt[(i * 41) % bloomAt.length], g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: ['#ff9d5c', '#7fb4ff', '#ffe066', '#ffffff'][i % 4], side: THREE.DoubleSide });
@@ -632,7 +623,7 @@ const dots = (list, o) => { const g = new THREE.BufferGeometry(); g.setAttribute
 const halos = dots(lamps.map(([x, z]) => [x, 2.72, z]), { color: '#ffc37a', size: 2.6 });
 const stars = dots(Array.from({ length: 420 }, () => { const a = random() * PI * 2, e = random() ** 1.3 * 0.9 + 0.02; return [cos(a) * cos(e) * 150, sin(e) * 150, sin(a) * cos(e) * 150]; }), { color: '#dfe6ff', size: 3, sizeAttenuation: false, fog: false });
 stars.material.size = 3.5;
-const moon = new THREE.Group(), moonM = new THREE.MeshBasicMaterial({ color: '#fff3d2', fog: false, transparent: true, opacity: 0 }), craterM = new THREE.MeshBasicMaterial({ color: '#ecd9ae', fog: false, transparent: true, opacity: 0 });
+const moon = new THREE.Group(), moonM = new THREE.MeshBasicMaterial({ color: '#fff3d2', fog: false, transparent: true, depthWrite: false, opacity: 0 }), craterM = new THREE.MeshBasicMaterial({ color: '#ecd9ae', fog: false, transparent: true, depthWrite: false, opacity: 0 });
 moon.add(new THREE.Mesh(new THREE.CircleGeometry(7, 48), moonM)); for (const [x, y, k] of [[-2.4, 1.8, 1.5], [2.2, -1.6, 1.9], [1.6, 3, 0.8], [-2.8, -2.8, 0.9]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(k, 24), craterM); m.position.set(x, y, 0.1); moon.add(m); }
 const glowM = new THREE.SpriteMaterial(light({ color: '#cdbfff', fog: false })), glowS = new THREE.Sprite(glowM); glowS.scale.setScalar(44); moon.add(glowS); scene.add(moon);
 const flyHome = Array.from({ length: 90 }, () => [(random() - 0.5) * 40, 0.4 + random() * 2, (random() - 0.5) * 26, random() * 9]), fireflies = dots(flyHome.map((f) => f.slice(0, 3)), { color: '#e9ff8a', size: 0.42 });
@@ -642,18 +633,18 @@ let nightTo = 0, nightAt = 0, lookAt0 = '';
 const dayLand = [new THREE.Color('#4e9db5'), new THREE.Color('#0e1a45')];
 const between = (o, a, b, t) => o.set(a).lerp(col.set(b), t);
 function setNight(t) {
-  const w = Math.round(wash.value * 50) / 50, key = t + ' ' + w; nightAt = night.value = t; if (key === lookAt0) return; lookAt0 = key; paintSky(t, w);
-  scene.fog.color.set(mix(mix(PAPER, '#23295a', t), mix('#d3ecf0', '#39336f', t), w)); between(air.color, '#f2f8ff', '#6f7fd6', t); between(air.groundColor, '#d8b596', '#4a3a78', t); air.intensity = 2.1 - 1.15 * t;
+  const w = Math.round(wash.value * 50) / 50, key = t + ' ' + w; nightAt = night.value = t; if (key === lookAt0) return; lookAt0 = key; paintSky(t);
+  scene.fog.color.set(mix('#d3ecf0', '#39336f', t)); between(air.color, '#f2f8ff', '#6f7fd6', t); between(air.groundColor, '#d8b596', '#4a3a78', t); air.intensity = 2.1 - 1.15 * t;
   between(sun.color, '#ffe7c2', '#93a8ff', t); sun.intensity = 2.3 - 1.65 * t; deepSea.color.copy(dayLand[0]).lerp(dayLand[1], t);
   for (const m of painted) m.color.setScalar(1 - 0.35 * t);
   signE7.color.setScalar(1 + 7 * t);
   mat('#3d5563').emissive.set('#ffb85c').multiplyScalar(t); mat('#ffffff').emissive.set('#ffffff').multiplyScalar(t * 0.05);
-  poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w; moonM.opacity = craterM.opacity = t * w; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t;
+  poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w; moonM.opacity = craterM.opacity = t * w; moon.visible = t * w > 0; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t;
   cloudM.color.setScalar(1 - 0.6 * t); cloudM.opacity = 1 - 0.8 * t; cloudM.emissiveIntensity = 0.55 * (1 - t);
 }
 const setMode = (n, now) => {
   nightTo = n ? 1 : 0; document.documentElement.dataset.mode = n ? 'night' : 'day';
-  $('#mode').setAttribute('aria-label', n ? 'Switch to day' : 'Switch to night'); document.querySelector('[name=theme-color]').content = n ? '#0b1038' : '#58b0e6';
+  $('#mode').setAttribute('aria-label', n ? 'Switch to day' : 'Switch to night'); document.querySelector('[name=theme-color]').content = n ? '#1b1e3c' : '#f8f5ee';
   if (now || calm) setNight(nightTo);
 };
 { // first visit follows the visitor's own clock; after that, their choice
@@ -679,7 +670,7 @@ const LEN = track.getLength(), END = LEN + 26; // after the walk, the last stret
 const onTrack = (d, o = new THREE.Vector3()) => track.getPointAt(clamp(d / LEN, 0, 1), o);
 const whereX = (x) => { let a = 0, b = LEN; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (onTrack(m).x < x) a = m; else b = m; } return a; };
 { // a pencilled dotted line shows where the walk goes
-  const n = floor(LEN / 1.1), q = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 14).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#b9ad9d', transparent: true, opacity: 0.8 }), n), m = new THREE.Matrix4();
+  const n = floor(LEN / 1.1), q = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 14).rotateX(-PI / 2), always(new THREE.MeshBasicMaterial({ color: '#8d8478' })), n), m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) { const p = onTrack(i * 1.1); q.setMatrixAt(i, m.setPosition(p.x, groundY(p.x, p.z) + 0.13, p.z)); } q.frustumCulled = false; scene.add(q);
 }
 
@@ -712,7 +703,7 @@ const cities = { waterloo: whereX(-53.6), toronto: whereX(2), nyc: whereX(45) };
 for (const b of document.querySelectorAll('[data-go]')) { const s = cities[b.dataset.go]; b.style.left = s / END * 100 + '%'; b.onclick = () => { push = 0; moved(); go(s, true); b.blur(); }; }
 const stops = [['Engineering 7', -53.6], ['campus', -43], ['Rez-One', -33], ['CN Tower', 2], ['Toronto sign', 13.5], ['Kindred AI', 22.4], ['Flatiron', 39.5], ['Empire State', 50], ['Datadog', 57], ['Brooklyn Bridge', 66]].map(([n, x]) => [n, whereX(x)]);
 stops.push(['the full picture', END]);
-const nextStop = () => stops.find(([, s]) => s > me.s + 1);
+const nextStop = () => stops.find(([, s]) => s > me.s + 2.5);
 $('#next').onclick = (e) => { push = 0; moved(); const n = nextStop(); go(n ? n[1] : 0, true); e.currentTarget.blur(); };
 $('#enter').onclick = () => door && openPanel(door.panel, door.item);
 Object.values(pals).sort((a, b) => a.f.x - b.f.x).forEach((p, i) => { p.meet = whereX(p.f.x); p.order = i + 1; });
@@ -720,7 +711,24 @@ Object.values(pals).sort((a, b) => a.f.x - b.f.x).forEach((p, i) => { p.meet = w
 /* ---------- every frame ---------- */
 let door = null, capKey = '', capUntil = 0, snap = true, clock = 0;
 const look = new THREE.Vector3(), view = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3(), tmp = new THREE.Vector3();
-const say = (text, key, hold = 0) => { if (hold) capUntil = clock + hold; else if (clock < capUntil) return; if (key === capKey) return; capKey = key; const c = $('#caption'); if (text) c.textContent = text; c.classList.toggle('on', !!text); };
+// notes write themselves, with a pencil line to whatever they describe
+const note = { full: '', at: null, n: 0, line: 0 };
+const say = (text, key, hold = 0, at = null) => {
+  if (hold) capUntil = clock + hold; else if (clock < capUntil) return; if (key === capKey) return; capKey = key;
+  $('#caption').classList.toggle('on', !!text); if (!text) { note.at = null; $('#leader').style.opacity = 0; return; }
+  Object.assign(note, { full: text, at, n: calm ? 1e4 : 0, line: calm ? 1 : 0 }); $('#spoken').textContent = text;
+};
+const wrote = document.createTextNode(''), unwritten = document.createElement('i'); $('#caption').append(wrote, unwritten);
+function writeNote(dt) {
+  if (!capKey) return; const n = floor(note.n), svg = $('#leader');
+  if (n <= note.full.length) { note.n += dt * 46; wrote.data = note.full.slice(0, floor(note.n)); unwritten.textContent = note.full.slice(floor(note.n)); }
+  note.line = min(1, note.line + dt * 2.2); if (!note.at) { svg.style.opacity = 0; return; }
+  tmp.set(...note.at).project(camera);
+  const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight, b = $('#caption').getBoundingClientRect(), seen = x > 8 && x < innerWidth - 8 && y > 8 && y < innerHeight - 130, under = y > b.bottom + 10 && x > b.left - 30;
+  const sx = under ? clamp(x, b.left + 12, b.right - 30) : b.left - 8, sy = under ? b.bottom + 6 : b.top + 15;
+  svg.style.opacity = seen && (under || x < sx - 24) ? 1 : 0; const p = svg.firstElementChild; p.setAttribute('d', under ? `M${sx} ${sy}v12L${x} ${y}` : `M${sx} ${sy}h-22L${x} ${y}`); p.style.strokeDasharray = note.line + ' 2'; svg.lastElementChild.setAttribute('cx', x); svg.lastElementChild.setAttribute('cy', y);
+  svg.lastElementChild.style.opacity = note.line === 1 ? 1 : 0;
+}
 const turn = (a, b, k) => a + Math.atan2(sin(b - a), cos(b - a)) * k;
 
 function step(dt) {
@@ -739,8 +747,8 @@ function step(dt) {
 
   // the picture fills in
   const last = smooth(LEN, END, me.s), lead = smooth(0.2, 5, me.s);
-  front.value = -90 + (me.x + 10 + 90) * lead + last * 75; wash.value = smooth(4, LEN * 0.72, me.s);
-  for (const b of buds) { const t = (front.value - b.born) / 5; if (t === b.last) continue; b.last = t; const k = spring01(t); b.o.visible = t > 0; b.o.scale.setScalar(max(0.001, b.k * k)); }
+  front.value = -170 + (me.x + 10 + 170) * lead + last * 75; wash.value = smooth(4, LEN * 0.72, me.s);
+  for (const b of buds) { const t = (front.value + 22 - b.born) / 5; if (t === b.last) continue; b.last = t; const k = spring01(t); b.o.visible = t > 0; b.o.scale.setScalar(max(0.001, b.k * k)); }
 
   let found = 0;
   for (const n in pals) {
@@ -764,14 +772,14 @@ function step(dt) {
   door = (walking && doors.find((d) => abs(d.x - me.x) < 2.6 && front.value > d.x + 7)) || null;
   let near = null, nd = 1; for (const l of landmarks) { const d = abs(l.x - me.x) / l.r; if (d < nd) { nd = d; near = l; } }
   if (last > 0.75) capUntil = 0;
-  const text = last > 0.75 ? 'From a blank page to all of this. Thanks for walking with me.' : near && walking && front.value > near.x + 5 && !(tour && abs(want) > 6) ? near.text : ''; say(text, text);
+  const text = last > 0.75 ? 'From a blank page to all of this. Thanks for walking with me.' : near && walking && front.value > near.x + 5 && !(tour && abs(want) > 6) ? near.text : ''; say(text, text, 0, last <= 0.75 && near ? near.top : null);
 
   // camera: well back, moving alongside; at the end it rises to take in the whole picture
   const tallView = camera.aspect < 1, far = tallView ? 56 : 43, k = snap ? 1 : 1 - Math.exp(-dt * 6); snap = false;
   look.lerp(tmp.set(me.x + 2, tallView ? 7 : 5.6, me.z * 0.5 - 1.5), k); eye.lerp(tmp.set(me.x - 1, tallView ? 19 : 13.5, me.z * 0.5 + far - 1.5), k);
   const wideX = tallView ? 116 : 24, wideY = tallView ? 44 : 52, wideZ = tallView ? 44 : 118;
   view.copy(eye).lerp(tmp.set(wideX, wideY, wideZ), last); aim.copy(look).lerp(tmp.set(tallView ? 28 : 13, tallView ? 0 : 3, -4), last);
-  camera.position.copy(view); camera.lookAt(aim); scene.fog.near = 60 + last * 90; scene.fog.far = 150 + last * 190;
+  camera.position.copy(view); camera.lookAt(aim); camera.updateMatrixWorld(); scene.fog.near = 60 + last * 90; scene.fog.far = 150 + last * 190;
   const reach = 40 + last * 50; if (abs(sun.shadow.camera.right - reach) > 0.5) { Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 110 + last * 60 }); sun.shadow.camera.updateProjectionMatrix(); }
   const sx = look.x + (13 - look.x) * last; sun.position.set(sx - 22 * (1 + last * 0.5), 38 * (1 + last * 0.5), look.z + 20 * (1 + last * 0.5)); sun.target.position.set(sx, 0, look.z);
 
@@ -788,41 +796,78 @@ function step(dt) {
   fg.attributes.position.needsUpdate = fg.attributes.color.needsUpdate = true;
 
   if (document.activeElement !== scrub || !drag) scrub.value = me.s; scrub.style.setProperty('--at', me.s / END * 100 + '%');
+  writeNote(dt);
   const btn = $('#enter'), n = nextStop(); btn.hidden = !door || dialogOpen();
-  $('#next').textContent = n ? 'Next stop: ' + n[0] : 'Start again';
+  $('#next').textContent = n ? 'next: ' + n[0] : 'start again';
   if (door) { btn.textContent = door.label; tmp.set(me.x, 2.5, me.z).project(camera); const bw = btn.offsetWidth; btn.style.transform = `translate(${clamp((tmp.x + 1) / 2 * innerWidth - bw / 2, 16, innerWidth - bw - 16)}px,${(1 - tmp.y) / 2 * innerHeight - 50}px)`; }
 }
 const tmpC = new THREE.Color(), hidden = new Uint8Array(NP), shown = new Float32Array(NP * 3); fg.setAttribute('position', new THREE.BufferAttribute(shown, 3));
 
-// the scene is drawn once, then softened by distance so it reads as a miniature set
-const shot = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+// the scene is rendered once, then redrawn by hand: outlines, shading and coloured pencil on paper
+const shot = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: phone ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4) });
+const dust = new THREE.DataTexture(Uint8Array.from({ length: 128 * 128 }, () => random() * 256), 128, 128, THREE.RedFormat); dust.wrapS = dust.wrapT = THREE.RepeatWrapping; dust.minFilter = dust.magFilter = THREE.LinearFilter; dust.needsUpdate = true;
 const lens = new THREE.ShaderMaterial({
-  uniforms: { t: { value: shot.texture }, d: { value: shot.depthTexture }, px: { value: new THREE.Vector2() }, focus: { value: 12 }, far0: { value: 1 }, night, near: { value: camera.near }, far: { value: camera.far } },
+  uniforms: { t: { value: shot.texture }, d: { value: shot.depthTexture }, dust: { value: dust }, res: { value: new THREE.Vector2() }, near: { value: camera.near }, far: { value: camera.far }, night, front, sky: wash, slide: { value: 0 }, ip: { value: camera.projectionMatrixInverse }, iv: { value: camera.matrixWorld } },
   vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    varying vec2 u; uniform sampler2D t, d; uniform vec2 px; uniform float focus, near, far, night, far0;
-    float blur(vec2 p){ float z = texture2D(d, p).x; if (z > .99999) return 0.; z = near * far / (far - z * (far - near)); return z > focus ? far0 * smoothstep(12., 70., z - focus) : .5 * far0 * smoothstep(9., 24., focus - z); }
+    varying vec2 u; uniform sampler2D t, d, dust; uniform vec2 res; uniform float near, far, night, front, sky, slide; uniform mat4 ip, iv;
+    // soft noise, read from a small random texture
+    float vn(vec2 p){ vec2 i = floor(p), f = p - i; return texture2D(dust, (i + f * f * (3. - 2. * f) + .5) / 128.).r; }
+    float fb(vec2 p){ return vn(p) * .54 + vn(p * 2.03 + 7.) * .27 + vn(p * 4.1 + 3.) * .19; }
+    float iz(ivec2 p){ return (far - texelFetch(d, clamp(p, ivec2(0), ivec2(res) - 1), 0).x * (far - near)) / (near * far); }
+    vec3 ink(vec3 c){ return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+    vec3 px(ivec2 p){ return ink(texelFetch(t, clamp(p, ivec2(0), ivec2(res) - 1), 0).rgb); }
+    float lum(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
+    // an outline wherever the surface bends or breaks, or the colour changes; finer with distance
+    float edge(vec2 at){
+      ivec2 p = ivec2(floor(at)), X = ivec2(1, 0), Y = ivec2(0, 1); float c = iz(p), z = 1. / c, close = smoothstep(75., 28., z);
+      float e = max(abs(iz(p + X) + iz(p - X) - 2. * c), abs(iz(p + Y) + iz(p - Y) - 2. * c)) * z * res.y / .65;
+      vec3 k = px(p); float h = length(px(p + X) - k) + length(px(p + Y) - k);
+      return max(smoothstep(mix(2.4, .9, close), mix(7., 3., close), e), .6 * smoothstep(.22, .6, h) * (.35 + .65 * close));
+    }
+    // long soft strokes at an angle, heavier as the tone gets darker
+    float strokes(vec2 q, float a, float tone, float gap){
+      float s = sin(a), c = cos(a); q = mat2(c, -s, s, c) * q; q.y += (vn(q * .012) - .5) * 9.;
+      float row = q.y / gap, id = floor(row), f = abs(fract(row) - .5) * 2., wide = tone * 1.25 * (.55 + .8 * vn(vec2(q.x * .012 + id * 7.3, id * 1.7)));
+      return smoothstep(wide + .28, wide - .28, f) * (.55 + .45 * vn(vec2(q.x * .05, id * 3.1))) * smoothstep(.02, .12, tone);
+    }
     void main(){
-      float b = blur(u); vec3 c = texture2D(t, u).rgb; float w = 1.;
-      if (b > .02) for (int i = 1; i < 30; i++) {
-        float a = float(i) * 2.39996, r = sqrt(float(i) / 30.); vec2 p = u + vec2(cos(a), sin(a)) * r * b * 8. * px; float k = smoothstep(0., .25, blur(p) + .02);
-        c += texture2D(t, p).rgb * k; w += k;
+      vec2 q = gl_FragCoord.xy * 900. / res.y; float grain = fb(q * .55); q.x += slide; // strokes travel with the scene
+      float tooth = vn(q * 1.1) * .5 + vn(q * .47 + 9.) * .5, z0 = texture2D(d, u).x; bool air = z0 > .99999; vec4 raw = texture2D(t, u);
+      vec4 v = ip * vec4(u * 2. - 1., min(z0, .9999) * 2. - 1., 1.); v /= v.w; vec3 W = (iv * v).xyz;
+      // how far along this spot is: outline, then shading, then colour
+      float at = front - W.x - W.y * .28 - fb(W.xz * .35 + W.y * .3) * 8.; vec3 stage = vec3(smoothstep(0., 2., at + 17.), smoothstep(0., 3.5, at + 9.), smoothstep(0., 5., at + 3.));
+      if (air) stage = vec3(smoothstep(0., .7, sky * 1.75 - u.x)); else if (raw.a < .75) stage = vec3(1.);
+      vec2 wob = (vec2(vn(q * .022), vn(q * .022 + 40.)) - .5) * 4. + (vec2(vn(q * .11), vn(q * .11 + 70.)) - .5) * 1.3;
+      float line = clamp(edge(gl_FragCoord.xy + wob) * (.55 + .6 * vn(q * .03 + 11.)) + edge(gl_FragCoord.xy - wob * .8 + vec2(1.5, -1.)) * .38, 0., 1.) * mix(1., .42, smoothstep(45., 130., -v.z)) * stage.x;
+      vec3 s = ink(raw.rgb), paper = mix(vec3(.972, .962, .935), vec3(.105, .118, .235), night) - (grain - .5) * .035;
+      float L = lum(s), tone = clamp(1.02 - L, 0., 1.), sat = max(s.r, max(s.g, s.b)) - min(s.r, min(s.g, s.b)), thin = air ? .55 : 1.;
+      // by day, muted coloured pencil on white paper
+      vec3 m = mix(vec3(L), s, .56) * vec3(1.03, .985, .93) * .86 + vec3(.05, .035, .02); float need = clamp(sat * 1.25 + tone * .9, 0., 1.);
+      // by night, light pencil on dark blue paper, strongest where there is light
+      if (night > 0.) { m = mix(m, mix(vec3(L), s, .85) * 1.12 + .03, night); need = mix(need, clamp(L * 1.5 + sat * .7, 0., 1.), night); }
+      float cover = clamp(max(strokes(q, .95, need * .9, 5.), strokes(q + 31., .7, max(0., need - .25) * 1.1, 4.4) * .9) * (.5 + .75 * tooth) + need * .28 * tooth, 0., 1.) * .92 * thin;
+      float shade = clamp(strokes(q, .95, mix(tone, L * .7, night) * .8, 5.) * .5 * (.5 + .8 * tooth), 0., 1.) * stage.y * (1. - stage.z) * (air ? .3 : 1.);
+      vec3 o = mix(paper, mix(vec3(.4, .39, .4), vec3(.62, .64, .78), night), shade);
+      o = mix(o, m, cover * stage.z);
+      if (!air) o = mix(o, m * .5, strokes(q, -.6, max(0., tone - .42) * 1.3, 4.6) * .5 * tooth * stage.z * (1. - night));
+      o = mix(o, mix(vec3(.2, .18, .2), vec3(.86, .85, .9), night), line * (.5 + .45 * tooth) * mix(.92, .62, night));
+      if (night > 0.) { // lamps and windows glow through the pencil
+        vec3 g = vec3(0.); for (int i = 1; i < 25; i++) { float a = float(i) * 2.39996, r = sqrt(float(i) / 25.); g += max(texture2D(t, u + vec2(cos(a), sin(a)) * r * 26. / 800. * vec2(res.y / res.x, 1.)).rgb - .62, 0.) * (1.2 - r); }
+        o += min(g, 14.) / 24. * night * .8 * stage.z; o = mix(o, s, smoothstep(.72, .95, L) * .55 * night * stage.z);
       }
-      c /= w;
-      if (night > 0.) { vec3 g = vec3(0.); for (int i = 1; i < 25; i++) { float a = float(i) * 2.39996, r = sqrt(float(i) / 25.); g += max(texture2D(t, u + vec2(cos(a), sin(a)) * r * 26. * px).rgb - .62, 0.) * (1.2 - r); } c += min(g, 14.) / 24. * night * 1.1; }
-      gl_FragColor = vec4(c, 1.);
-      #include <colorspace_fragment>
+      gl_FragColor = vec4(o, 1.);
     }`,
   depthTest: false, depthWrite: false,
 });
 const screen2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens); screen2.frustumCulled = false;
 const post = new THREE.Scene().add(screen2);
 function draw() {
-  lens.uniforms.focus.value = view.distanceTo(hero.position); lens.uniforms.far0.value = 1 - 0.85 * smooth(LEN, END, me.s);
+  lens.uniforms.slide.value = eye.x * 450 / (Math.tan(PI / 10) * eye.distanceTo(hero.position));
   renderer.setRenderTarget(shot); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post, camera);
 }
 function size() { renderer.setPixelRatio(min(devicePixelRatio, phone ? 1.6 : 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); snap = true;
-  const w = renderer.domElement.width, h = renderer.domElement.height; shot.setSize(w, h); lens.uniforms.px.value.set(h / 800 / w, 1 / 800); }
+  const w = renderer.domElement.width, h = renderer.domElement.height; shot.setSize(w, h); lens.uniforms.res.value.set(w, h); }
 addEventListener('resize', size); size();
 let prev = 0;
 renderer.setAnimationLoop((t) => { const dt = min(0.05, (t - prev) / 1000 || 0.016); prev = t; step(dt); draw(); });
