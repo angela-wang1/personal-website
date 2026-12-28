@@ -1,6 +1,6 @@
 # angelawang.ca
 
-A 3D walk through Waterloo, Toronto and New York. Plain HTML, CSS and JavaScript, no build step.
+A 3D walk through Waterloo, Toronto and New York along one path. Scroll, swipe or drag the bar to move; the picture starts blank and fills in as you go. Plain HTML, CSS and JavaScript, no build step.
 
 - `index.html`: the header and the career panel
 - `landmarks.js`: the captions that appear beside landmarks
