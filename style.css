@@ -67,3 +67,4 @@ ol p{margin:4px 0 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:641px) and (max-width:1160px){#caption{left:auto;right:clamp(16px,3vw,36px);top:84px;translate:0 0;max-width:290px}}
 @media(min-width:1080px){#next{left:clamp(16px,3vw,36px);bottom:clamp(14px,3vh,28px);translate:0 0;max-width:calc(50vw - 300px);white-space:normal;line-height:1.15}}
+@media(min-width:641px) and (max-width:1079px){#hint{right:auto;left:50%;bottom:168px;translate:-50% 0;width:max-content}}

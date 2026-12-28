@@ -325,6 +325,7 @@ at(30.4, -5.6); for (const s of [-1, 1]) cyl('#777', s * 0.9, 0, 0, 0.06, 0.06, 
 const spring = ['#f4b4c2', '#f8cbd3', '#eba3b4'], fall = ['#e0812f', '#efae45', '#d2503c', '#f2c14e'], summer = ['#7fbf62', '#97cc6e', '#6cae5c'];
 const winterW = (x, z) => smooth(-22, -14, x) * smooth(29, 22, x) * smooth(9, -1, z);
 function tree(x, z, s = 1) {
+  if (x > 71 && z > 3.5) return; // the camera stands here in Brooklyn
   for (let k = 0.5; k < 6; k += 0.5) if (roadDist(x, z - k) < 1.7) return; // keep the view of the path clear
   const w = winterW(x, z), r = rnd() * 6;
   at(x, z, r, 0, s);
@@ -335,7 +336,7 @@ function tree(x, z, s = 1) {
   }
   block(x, z, 0.1, 0.1);
 }
-[[30, -9, 1.2], [33.8, -10, 1.3], [35.2, -7.4, 1], [31.6, -12.4, 1.4], [34.8, -13, 1.1], [29, -6.6, 1], [35.6, -4, 0.9], [42, 6.4, 0.9], [46, 9.4, 1], [54.4, 6.6, 0.9], [54.6, 10, 1], [40, 11.6, 1], [84, -2.6, 1.1], [82, 7, 1.2], [75.6, 8, 1], [79.6, 10, 1.1],
+[[30, -9, 1.2], [33.8, -10, 1.3], [35.2, -7.4, 1], [31.6, -12.4, 1.4], [34.8, -13, 1.1], [29, -6.6, 1], [35.6, -4, 0.9], [42, 6.4, 0.9], [46, 9.4, 1], [54.4, 6.6, 0.9], [54.6, 10, 1], [40, 11.6, 1], [84, -2.6, 1.1], [82, 7, 1.2], [79.6, 10, 1.1],
   [-47.6, -4, 1.1], [-38.6, -3.8, 1.1], [-47.8, -9.6, 1.3], [-38.4, -11, 1.2], [-51.6, 9.4, 1.2], [-51, 13, 1], [-39, 13.6, 1.2], [-45, 16.6, 1.2], [-36.6, 6.4, 1.1], [-33, 14, 1.3], [-27.6, -7, 1]].forEach((t) => tree(...t));
 for (let i = 0, n = 0; i < 2600 && n < 175; i++) {
   const x = -60 + rnd() * 146, z = -24 + rnd() * 44;
@@ -454,41 +455,14 @@ function poseCat(sw) {
   const blink = !calm && clock % 3.7 < 0.13 ? 0.08 : 1; for (const e of bones.eyes) e.scale.y = blink;
 }
 
+// friends to collect, also modelled in Blender (see tools/friends.py)
 const pals = {};
-function pal(name, build) { const g = new THREE.Group(); build(g); const f = friendInfo[name]; g.position.set(f.x, 0, f.z); scene.add(g); pals[name] = { g, f, on: false, order: 0 }; }
-pal('goose', (g) => {
-  part(g, S(0.36), '#8b7359', 0, 0.55, 0).scale.set(0.9, 0.85, 1.35); part(g, S(0.24), '#f2ead9', 0, 0.5, -0.32); part(g, Y(0.075, 0.12, 0.7), '#2b2430', 0, 1, 0.42, 0.15);
-  part(g, S(0.15), '#2b2430', 0, 1.36, 0.5); part(g, S(0.115), '#ffffff', 0, 1.29, 0.47).scale.x = 1.32; part(g, new THREE.ConeGeometry(0.065, 0.24, 8), '#3b3540', 0, 1.34, 0.7, PI / 2);
-  for (const s of [-1, 1]) { part(g, S(0.24), '#6f5a45', s * 0.26, 0.6, -0.08).scale.set(0.4, 0.75, 1.5); part(g, Y(0.03, 0.03, 0.26, 6), '#3b3540', s * 0.13, 0.13, 0.04); }
-});
-pal('raccoon', (g) => {
-  part(g, S(0.36), '#8c8f98', 0, 0.45, 0).scale.set(0.95, 0.9, 1.2); part(g, S(0.33), '#a3a6ae', 0, 0.85, 0.32); part(g, S(0.2), '#2f2d38', 0, 0.86, 0.47).scale.set(1.5, 0.55, 0.9); part(g, S(0.12), '#f4f1ec', 0, 0.75, 0.62); part(g, S(0.045), '#2b2430', 0, 0.79, 0.74);
-  for (const s of [-1, 1]) { part(g, S(0.045), '#ffffff', s * 0.13, 0.9, 0.62); part(g, new THREE.ConeGeometry(0.11, 0.2, 8), '#6c6f78', s * 0.22, 1.16, 0.28); part(g, B(0.13, 0.2, 0.16), '#4a4852', s * 0.17, 0.1, 0.22); }
-  for (let i = 0; i < 5; i++) part(g, S(0.16 - i * 0.012), i % 2 ? '#a3a6ae' : '#4a4852', 0, 0.5 + i * 0.11, -0.42 - i * 0.13);
-});
-pal('pigeon', (g) => {
-  part(g, S(0.26), '#8493a8', 0, 0.42, 0).scale.set(0.9, 0.9, 1.35); part(g, S(0.16), '#4d7f7a', 0, 0.62, 0.2); part(g, S(0.15), '#6b7a90', 0, 0.8, 0.24); part(g, new THREE.ConeGeometry(0.04, 0.14, 6), '#f0d9b0', 0, 0.78, 0.42, PI / 2); part(g, B(0.22, 0.05, 0.36), '#5a6880', 0, 0.45, -0.42);
-  for (const s of [-1, 1]) { part(g, S(0.032), '#e0812f', s * 0.1, 0.84, 0.33); part(g, B(0.05, 0.22, 0.42), '#a9b5c6', s * 0.23, 0.45, -0.05); part(g, Y(0.02, 0.02, 0.2, 5), '#d8655a', s * 0.09, 0.1, 0.02); }
-});
-pal('bear', (g) => {
-  const fur = '#a8703f', pale = '#f0d3a4', dark = '#3a2620';
-  part(g, S(0.52), fur, 0, 0.62, 0).scale.set(1.06, 0.98, 0.98); part(g, S(0.4), pale, 0, 0.58, 0.17).scale.set(0.95, 0.95, 0.92);
-  part(g, S(0.45), fur, 0, 1.3, 0.05).scale.set(1.12, 0.94, 0.98); part(g, S(0.12), fur, 0, 0.5, -0.52);
-  part(g, S(0.19), pale, 0, 1.2, 0.42).scale.set(1.15, 0.82, 0.7); part(g, S(0.055), dark, 0, 1.265, 0.55).scale.set(1.35, 0.9, 0.8);
-  part(g, new THREE.TorusGeometry(0.045, 0.012, 6, 12, PI), dark, 0, 1.18, 0.555, 0, 0, PI);
-  for (const s of [-1, 1]) {
-    part(g, S(0.16), fur, s * 0.36, 1.64, 0); part(g, S(0.1), pale, s * 0.36, 1.64, 0.09).scale.z = 0.7;
-    part(g, S(0.05), dark, s * 0.18, 1.35, 0.455).scale.y = 1.25; part(g, S(0.015), '#ffffff', s * 0.18 + 0.015, 1.375, 0.503); part(g, S(0.07), '#f0978a', s * 0.32, 1.22, 0.375).scale.set(1, 0.65, 0.4);
-    part(g, S(0.19), fur, s * 0.25, 0.17, 0.14).scale.set(1, 0.85, 1.25); part(g, S(0.105), pale, s * 0.25, 0.17, 0.35).scale.z = 0.35;
-    part(g, new THREE.CapsuleGeometry(0.115, 0.3, 6, 14), fur, s * 0.4, 0.78, 0.34, 1.15, 0, s * 0.62); // arms, hugging the mango
-  }
-  const mango = new THREE.SphereGeometry(0.25, 32, 24), p = mango.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color('#ffb52e'), b = new THREE.Color('#f0603a'), k = new THREE.Color();
-  for (let i = 0; i < p.count; i++) k.copy(a).lerp(b, smooth(-0.05, 0.3, p.getX(i) + p.getY(i) * 0.6)).toArray(c, i * 3); // golden, blushing red on one side
-  mango.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  const m = new THREE.Mesh(mango, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(0, 0.76, 0.62); m.scale.set(0.95, 1.18, 0.85); m.rotation.z = -0.3; m.castShadow = true; g.add(m);
-  part(g, Y(0.018, 0.024, 0.1, 6), '#6b4a2e', 0.09, 1.07, 0.62, 0, 0, -0.3); part(g, S(0.1), '#5fa04a', 0.19, 1.1, 0.64, 0, 0, 0.25).scale.set(1.3, 0.22, 0.6);
-});
-for (const n in pals) pals[n].g.scale.setScalar(1.15);
+for (const [name, f] of Object.entries(friendInfo)) {
+  const g = new THREE.Group(); g.position.set(f.x, 0, f.z); scene.add(g); pals[name] = { g, f, on: false, order: 0 };
+  new GLTFLoader().loadAsync(`./models/${name}.glb`).then(({ scene: m }) => {
+    m.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.add(m);
+  }).catch((e) => console.error(`The ${name} did not load`, e));
+}
 
 const rides = [];
 function ride(build, x, z, a, b, speed) { const g = new THREE.Group(); build(g); g.position.set(x, 0, z); scene.add(g); rides.push({ g, a, b, speed, dir: 1, v: speed }); return g; }
@@ -708,7 +682,8 @@ function step(dt) {
     } else {
       const t = trail[min(trail.length - 1, p.order * 7)], ax = t[0] - g.position.x, az = t[1] - g.position.z, d = hypot(ax, az);
       if (d > 0.08) { const k = 1 - Math.exp(-dt * 7); g.position.x += ax * k; g.position.z += az * k; g.rotation.y = turn(g.rotation.y, Math.atan2(ax, az), min(1, dt * 9)); }
-      g.position.y = groundY(g.position.x, g.position.z) + (d > 0.15 && !calm ? abs(sin(clock * 11 + p.order)) * 0.14 : 0);
+      const gait = d > 0.15 && !calm ? 1 : 0; // a waddle
+      g.position.y = groundY(g.position.x, g.position.z) + gait * abs(sin(clock * 9 + p.order)) * 0.1; g.rotation.z += (gait * sin(clock * 9 + p.order) * 0.1 - g.rotation.z) * min(1, dt * 14);
     }
   }
   for (const r of rides) {
