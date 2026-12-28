@@ -19,5 +19,6 @@ export const landmarks = [
 export const friends = {
   goose: { x: -39, z: 5.6, text: 'The goose has decided to come with you. It was not a question.' },
   raccoon: { x: 18.5, z: -10.6, text: 'The raccoon has left the green bin and joined you.' },
+  bear: { x: 33.8, z: -2.6, text: 'The bear is coming too. The mango is not for sharing.' },
   pigeon: { x: 77, z: 5.5, text: 'The pigeon is walking with you, though it could fly.' },
 };

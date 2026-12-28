@@ -486,6 +486,24 @@ pal('pigeon', (g) => {
   part(g, S(0.26), '#8493a8', 0, 0.42, 0).scale.set(0.9, 0.9, 1.35); part(g, S(0.16), '#4d7f7a', 0, 0.62, 0.2); part(g, S(0.15), '#6b7a90', 0, 0.8, 0.24); part(g, new THREE.ConeGeometry(0.04, 0.14, 6), '#f0d9b0', 0, 0.78, 0.42, PI / 2); part(g, B(0.22, 0.05, 0.36), '#5a6880', 0, 0.45, -0.42);
   for (const s of [-1, 1]) { part(g, S(0.032), '#e0812f', s * 0.1, 0.84, 0.33); part(g, B(0.05, 0.22, 0.42), '#a9b5c6', s * 0.23, 0.45, -0.05); part(g, Y(0.02, 0.02, 0.2, 5), '#d8655a', s * 0.09, 0.1, 0.02); }
 });
+pal('bear', (g) => {
+  const fur = '#a8703f', pale = '#f0d3a4', dark = '#3a2620';
+  part(g, S(0.52), fur, 0, 0.62, 0).scale.set(1.06, 0.98, 0.98); part(g, S(0.4), pale, 0, 0.58, 0.17).scale.set(0.95, 0.95, 0.92);
+  part(g, S(0.45), fur, 0, 1.3, 0.05).scale.set(1.12, 0.94, 0.98); part(g, S(0.12), fur, 0, 0.5, -0.52);
+  part(g, S(0.19), pale, 0, 1.2, 0.42).scale.set(1.15, 0.82, 0.7); part(g, S(0.055), dark, 0, 1.265, 0.55).scale.set(1.35, 0.9, 0.8);
+  part(g, new THREE.TorusGeometry(0.045, 0.012, 6, 12, PI), dark, 0, 1.18, 0.555, 0, 0, PI);
+  for (const s of [-1, 1]) {
+    part(g, S(0.16), fur, s * 0.36, 1.64, 0); part(g, S(0.1), pale, s * 0.36, 1.64, 0.09).scale.z = 0.7;
+    part(g, S(0.05), dark, s * 0.18, 1.35, 0.455).scale.y = 1.25; part(g, S(0.015), '#ffffff', s * 0.18 + 0.015, 1.375, 0.503); part(g, S(0.07), '#f0978a', s * 0.32, 1.22, 0.375).scale.set(1, 0.65, 0.4);
+    part(g, S(0.19), fur, s * 0.25, 0.17, 0.14).scale.set(1, 0.85, 1.25); part(g, S(0.105), pale, s * 0.25, 0.17, 0.35).scale.z = 0.35;
+    part(g, new THREE.CapsuleGeometry(0.115, 0.3, 6, 14), fur, s * 0.4, 0.78, 0.34, 1.15, 0, s * 0.62); // arms, hugging the mango
+  }
+  const mango = new THREE.SphereGeometry(0.25, 32, 24), p = mango.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color('#ffb52e'), b = new THREE.Color('#f0603a'), k = new THREE.Color();
+  for (let i = 0; i < p.count; i++) k.copy(a).lerp(b, smooth(-0.05, 0.3, p.getX(i) + p.getY(i) * 0.6)).toArray(c, i * 3); // golden, blushing red on one side
+  mango.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const m = new THREE.Mesh(mango, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(0, 0.76, 0.62); m.scale.set(0.95, 1.18, 0.85); m.rotation.z = -0.3; m.castShadow = true; g.add(m);
+  part(g, Y(0.018, 0.024, 0.1, 6), '#6b4a2e', 0.09, 1.07, 0.62, 0, 0, -0.3); part(g, S(0.1), '#5fa04a', 0.19, 1.1, 0.64, 0, 0, 0.25).scale.set(1.3, 0.22, 0.6);
+});
 for (const n in pals) pals[n].g.scale.setScalar(1.15);
 
 const rides = [];
@@ -703,7 +721,7 @@ function step(dt) {
     const p = pals[n], g = p.g;
     if (!p.on) {
       g.rotation.y = sin(clock * 0.5 + n.length) * 0.9; g.position.y = calm ? 0 : max(0, sin(clock * 3)) * 0.06;
-      if (hypot(g.position.x - me.x, g.position.z - me.z) < 1.9) { p.on = true; p.order = ++found; $(`[data-f=${n}]`).classList.add('on'); say(found === 3 ? p.f.text + ' That is all three!' : p.f.text, n, 5); }
+      if (hypot(g.position.x - me.x, g.position.z - me.z) < 1.9) { p.on = true; p.order = ++found; $(`[data-f=${n}]`).classList.add('on'); say(found === Object.keys(pals).length ? p.f.text + ' That is everyone!' : p.f.text, n, 5); }
     } else {
       const t = trail[min(trail.length - 1, p.order * 7)], ax = t[0] - g.position.x, az = t[1] - g.position.z, d = hypot(ax, az);
       if (d > 0.08) { const k = 1 - Math.exp(-dt * 7); g.position.x += ax * k; g.position.z += az * k; g.rotation.y = turn(g.rotation.y, Math.atan2(ax, az), min(1, dt * 9)); }
