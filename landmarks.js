@@ -11,7 +11,7 @@ export const landmarks = [
   { x: -53.6, z: -1, r: 4.5, text: 'Engineering 7, home of late labs and early deadlines.' },
   { x: -43, z: -1.5, r: 4.5, text: 'Campus, and the Dana Porter Library. Everyone calls it the sugar cube.' },
   { x: -33, z: -1, r: 4.5, text: 'Rez-One, where I lived while I was at Waterloo.' },
-  { x: 22.4, z: -9, r: 3, text: 'Kindred AI, where I spent winter 2024 testing robots.' },
+  { x: 22.4, z: -9, r: 3, text: 'Kindred AI, where I interned in winter 2024.' },
   { x: 57, z: -1.5, r: 3, text: 'Datadog, where I work now.' },
   { x: 0, z: 14, r: 5, text: 'The long way around Lake Ontario.' },
   { x: 31, z: -2, r: 3, text: 'The border. Snow on one side, blossoms on the other.' },

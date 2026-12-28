@@ -47,7 +47,6 @@ dialog h2{font-size:36px;padding-right:80px}
 dialog p{margin:16px 0 0}
 .x{position:absolute;right:18px;top:22px;background:var(--soft);border-radius:9px}
 ol{list-style:none;margin:26px 0 4px;padding:0;position:relative}
-dialog>h3{font-size:22px;margin-top:24px}dialog>h3+p{margin-top:6px}
 .out a{display:inline-block;background:var(--sign);color:#fff;text-decoration:none;font-weight:700;border-radius:9px;padding:11px 16px 8px;margin-right:6px}
 ol::before{content:"";position:absolute;left:7px;top:10px;bottom:30px;width:6px;border-radius:3px;background:#d8412f}
 ol>li{position:relative;padding-left:40px}
@@ -57,8 +56,6 @@ ol>li:first-child::before,ol>li.here::before{background:var(--coat)}
 li h3{font-size:24px}
 ol p{margin:4px 0 0}
 .role{font-weight:700}
-ul{margin:8px 0 0;padding-left:18px;font-size:16px}
-ul li{margin-top:4px}
 
 .flat{overflow:auto}
 .flat canvas,.flat nav,.flat #friends,.flat #hint,.flat #next,.flat #mode,.flat #caption,.flat .links,.flat .x{display:none}

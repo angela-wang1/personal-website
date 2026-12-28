@@ -500,12 +500,9 @@ ferry.position.y = -0.25; ferry.userData.boat = true;
 
 /* ---------- doors you can open ---------- */
 const doors = [{ x: -53.6, z: -3.3, panel: 'career', item: 'edu', label: 'Go inside: my degree' },
-  { x: -43, z: -3.6, panel: 'projects', label: 'Go inside: projects' },
   { x: 22.4, z: -10, panel: 'career', item: 'kindred', label: 'Go inside: Kindred AI' },
-  { x: 57, z: -2.6, panel: 'career', item: 'datadog', label: 'Go inside: Datadog' }, { x: 46.2, z: 0.4, panel: 'about', label: 'Read the notice: about' }];
+  { x: 57, z: -2.6, panel: 'career', item: 'datadog', label: 'Go inside: Datadog' }];
 {
-  const b = new THREE.Group(); b.position.set(46.2, 0, -1); scene.add(b); part(b, B(1.8, 1.15, 0.12), '#17506b', 0, 1.35, 0); part(b, B(1.6, 0.95, 0.04), '#fff8e8', 0, 1.35, 0.07);
-  for (const s of [-1, 1]) part(b, Y(0.06, 0.06, 1.9, 6), '#7b5239', s * 0.95, 0.95, 0); part(b, B(0.4, 0.5, 0.02), '#ffc62e', -0.45, 1.4, 0.1, 0, 0, 0.08); part(b, B(0.45, 0.35, 0.02), '#ee9db4', 0.15, 1.5, 0.1, 0, 0, -0.06); part(b, B(0.5, 0.25, 0.02), '#79b8a2', 0.45, 1.12, 0.1); block(46.2, -1, 1.9, 0.2);
   for (const d of doors) { const r = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.86, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#d8412f', transparent: true })); r.position.set(d.x, 0.09, d.z); scene.add(r); d.ring = r; }
 }
 const mark = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#173442' })); mark.visible = false; scene.add(mark);
