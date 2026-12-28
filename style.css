@@ -69,6 +69,7 @@ nav{position:fixed;left:50%;bottom:clamp(6px,1.8vh,18px);translate:-50% 0;width:
 #scrub::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--red);border:3px solid var(--paper)}
 
 dialog{border:1.4px solid var(--ink);color:var(--ink);background:var(--paper);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:auto;padding:34px clamp(22px,5vw,42px);border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
+.credit{margin-top:18px;font-size:13px;opacity:.65}
 dialog::backdrop{background:color-mix(in srgb,var(--paper) 70%,transparent)}
 dialog h2{font-size:46px;padding-right:80px}
 .x{position:absolute;right:22px;top:34px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}.x:hover{color:var(--red)}
@@ -84,12 +85,11 @@ ol p{margin:3px 0 0}
 .out{margin:28px 0 0;font-style:italic;font-size:20px}
 .out a{color:inherit;display:inline-block;padding:8px 0;margin-right:22px;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:6px}.out a:hover{color:var(--red)}
 
-#loading{position:fixed;inset:0;z-index:5;background:var(--paper);display:grid;place-content:center;justify-items:center;gap:10px;font-style:italic;font-size:21px;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#loading{position:fixed;inset:0;z-index:5;background:var(--paper);display:grid;place-content:center;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .loading #loading{opacity:1;visibility:visible;transition:none}
-#loading path{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;animation:write .8s ease-in-out both}
-#loading svg{animation:bob 1s 1.4s ease-in-out infinite alternate}
-#loading path:nth-child(2),#loading path:nth-child(3){animation-delay:.35s}#loading path:nth-child(4),#loading path:nth-child(5){animation-delay:.6s}#loading path:nth-child(6){stroke:var(--red);animation-delay:.75s}#loading path:nth-child(7){animation-delay:.9s}
-@keyframes bob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#loading circle{fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round;opacity:.16;transform-origin:center}
+#loading circle+circle{opacity:1;stroke-dasharray:1 1;animation:circle 1.9s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes circle{0%{stroke-dashoffset:1;transform:rotate(-90deg)}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-1;transform:rotate(-30deg)}}
 
 .flat{overflow:auto}
 .flat canvas,.flat nav,.flat #friends,.flat #hint,.flat #next,.flat #mode,.flat #caption,.flat #leader,.flat .x{display:none}

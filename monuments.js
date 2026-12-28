@@ -1,0 +1,202 @@
+// The landmarks, built from their real proportions: every edge, pier and window is there to be drawn.
+// y is height. New York is drawn at about 1:23 and Toronto at 1:31, in units of a metre.
+import * as THREE from './vendor/three.module.min.js';
+const { PI, sin, cos, min, max, abs, hypot, floor, atan2, round } = Math;
+
+export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowing, block, rnd }) {
+  // flat faces and sharp edges, so that the pen finds every one of them
+  const crisp = (g, c, ...o) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); g.type = 'Crisp'; add(g, c, ...o); };
+  const slab = (pts, h, c, y = 0) => crisp(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-PI / 2), c, 0, y, 0);
+  const faces = (list, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(2), 3)); crisp(g, c); };
+  const grown = (pts, k) => pts.map(([x, z]) => [x * k, z * k]);
+  // one wall: x, y, z is the middle of its foot and ry the way it faces. Bays of windows run between stone piers, floor by floor.
+  function wall(x, y, z, w, h, ry, { bay = 0.42, floor: fl = 0.25, each = 2, ww = 0.12, wh = 0.15, strip = null, piers = true, lines = false, glass = '#4a5560', skip = 0 } = {}) {
+    const ux = cos(ry), uz = -sin(ry), nx = sin(ry), nz = cos(ry), n = max(1, round(w / bay)), b = w / n, F = max(1, round(h / fl)), f = h / F;
+    const on = (u, v, o = 0.015) => [x + ux * u + nx * o, y + v, z + uz * u + nz * o];
+    for (let i = 0; i < n; i++) {
+      const m = -w / 2 + (i + 0.5) * b, gap = b * 0.86 / each;
+      if (strip) for (let k = 0; k < each; k++) pane(...on(m + (k - (each - 1) / 2) * gap, h / 2 + f * 0.1, 0.012), ww * 1.12, h - f * 0.55, ry, strip, false);
+      for (let j = 0; j < F; j++) for (let k = 0; k < each; k++) if (rnd() >= skip) pane(...on(m + (k - (each - 1) / 2) * gap, (j + 0.55) * f, 0.018), ww, wh, ry, glass);
+      if (piers) for (const s of [-1, 1]) stroke([on(m + s * b * 0.44, 0.02), on(m + s * b * 0.44, h - 0.02)], 0.5);
+    }
+    if (lines) for (let j = 1; j < F; j++) stroke([on(-w / 2, j * f), on(w / 2, j * f)], 0.4);
+  }
+  // a block of masonry with windows on the walls that can be seen
+  function mass(c, x, y, z, w, h, d, o = {}) {
+    box(c, x, y, z, w, h, d); const top = o.top ?? 0.12; if (top) box(o.trim || '#fff8e6', x, y + h - top, z, w + 0.07, top, d + 0.07);
+    wall(x, y + (o.foot || 0), z + d / 2, w * 0.96, h - top - (o.foot || 0), 0, o); for (const s of [-1, 1]) wall(x + s * w / 2, y + (o.foot || 0), z, d * 0.94, h - top - (o.foot || 0), s * PI / 2, o);
+  }
+
+  function empireState(x, z) {
+    at(x, z); block(x, z, 5.8, 3); const stone = '#fff0cf', o = { strip: '#dccdab' };
+    mass(stone, 0, 0, 0, 5.8, 1.15, 3, { ...o, foot: 0.3 }); // five storeys that fill the whole lot
+    mass(stone, 0, 1.15, -0.05, 4.9, 2.2, 2.7, o); mass(stone, 0, 3.35, -0.05, 4.3, 0.7, 2.5, o); mass(stone, 0, 4.05, -0.05, 3.75, 0.95, 2.3, o); // setbacks at floors 21, 25 and 30
+    mass(stone, 0, 5, -0.05, 3.1, 6.7, 1.9, o); mass(stone, 0, 5, -0.05, 1.75, 8.1, 2.2, o); // the shaft, with its middle bays running higher
+    mass(stone, 0, 11.7, -0.05, 2.65, 1.4, 1.75, o); mass(stone, 0, 13.1, -0.05, 2.2, 0.75, 1.55, o); // floors 72, 81 and 85
+    for (const s of [-1, 1]) for (const [w, y] of [[3.1, 11.7], [2.65, 13.1]]) box('#fff8e6', s * (w / 2 - 0.16), y, 0.6, 0.24, 0.24, 0.3);
+    box('#dcd3c0', 0, 13.85, -0.05, 1.7, 0.16, 1.3); for (let i = 0; i < 12; i++) stroke([[-0.85 + i * 0.1545, 14.01, 0.6], [-0.85 + i * 0.1545, 14.2, 0.6]], 0.5); stroke([[-0.85, 14.2, 0.6], [0.85, 14.2, 0.6]], 0.6); // the 86th-floor deck
+    const metal = '#cfd6d8'; box(metal, 0, 14.01, -0.05, 1.15, 0.42, 0.95); box(metal, 0, 14.43, -0.05, 0.92, 0.26, 0.8);
+    glowing(2, () => cyl('#dbe1e2', 0, 14.69, -0.05, 0.3, 0.34, 1.35, 24)); // the mooring mast and its four wings
+    for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; crisp(new THREE.ExtrudeGeometry(new THREE.Shape([[0.2, 0], [0.56, 0], [0.5, 0.75], [0.4, 1.2], [0.2, 1.3]].map((p) => new THREE.Vector2(...p))), { depth: 0.07, bevelEnabled: false }).translate(0, 0, -0.035).rotateY(a), metal, 0, 14.69, -0.05); }
+    for (let i = -2; i <= 2; i++) stroke([[i * 0.09, 14.75, 0.29 - abs(i) * 0.025], [i * 0.085, 15.98, 0.27 - abs(i) * 0.025]], 0.5);
+    for (const [y, r] of [[16.04, 0.36], [16.14, 0.36], [16.26, 0.3], [16.4, 0.22]]) ring(0, y, -0.05, r, 0.7, 24);
+    cyl('#dbe1e2', 0, 16.04, -0.05, 0.36, 0.36, 0.1, 24); cyl('#c3cccf', 0, 16.14, -0.05, 0.14, 0.32, 0.38, 24);
+    for (const [y, r, h] of [[16.5, 0.085, 0.8], [17.3, 0.06, 0.7], [18, 0.035, 0.6], [18.6, 0.015, 0.5]]) { box('#9aa5aa', 0, y, -0.05, r * 2, h, r * 2); for (let k = 0; k < h * 5; k++) stroke([[-r * 1.7, y + k * 0.2, 0.05], [r * 1.7, y + k * 0.2, 0.05]], 0.4); }
+    // the Fifth Avenue doors
+    box('#e0cfae', 0, 0, 1.52, 1.5, 1.35, 0.12); pane(0, 0.52, 1.6, 0.62, 0.95, 0, '#6b5636', true); for (const s of [-1, 1]) { pane(s * 0.52, 0.5, 1.6, 0.22, 0.8, 0, '#6b5636', true); stroke([[s * 0.12, 0.06, 1.61], [s * 0.12, 0.98, 1.61]], 0.5); } stroke([[-0.3, 0.6, 1.61], [0.3, 0.6, 1.61]], 0.5);
+  }
+
+  function chrysler(x, z) {
+    at(x, z); block(x, z, 2.8, 2.8); const brick = '#fbf4e4', dark = '#b9b5ac', o = { strip: '#c9c4b8', bay: 0.36, each: 1, ww: 0.15, wh: 0.14 };
+    mass(brick, 0, 0, 0, 2.9, 2.6, 2.8, o); mass(brick, 0, 2.6, 0, 2.5, 0.75, 2.4, o); mass(brick, 0, 3.35, 0, 2.15, 0.8, 2.1, o); mass(brick, 0, 4.15, 0, 1.85, 0.75, 1.8, { ...o, trim: dark });
+    for (const s of [-1, 1]) for (const k of [-1, 1]) { box('#cfd6d8', s * 0.94, 4.9, k * 0.9, 0.2, 0.22, 0.2); ring(s * 0.94, 5.16, k * 0.9, 0.12, 0.7, 14); } // radiator caps at floor 31
+    const H = 4.2, y0 = 4.9, w = 1.5; box(brick, 0, y0, 0, w, H, w);
+    for (const ry of [0, PI / 2, -PI / 2]) {
+      const n = [sin(ry), cos(ry)], u = [cos(ry), -sin(ry)], p = (a, y, k = 0.01) => [u[0] * a + n[0] * (w / 2 + k), y, u[1] * a + n[1] * (w / 2 + k)];
+      wall(n[0] * w / 2, y0, n[1] * w / 2, 0.66, H, ry, { bay: 0.22, each: 1, ww: 0.1, wh: 0.14, strip: '#aaa8a2' }); // three columns of windows up the middle
+      for (let y = y0 + 0.12; y < y0 + H - 0.1; y += 0.25) for (const s of [-1, 1]) { pane(...p(s * 0.55, y, 0.02), 0.26, 0.13, ry); stroke([p(s * 0.36, y - 0.1), p(s * 0.74, y - 0.1)], 0.4); }
+    }
+    box(dark, 0, y0 + H, 0, w + 0.1, 0.14, w + 0.1);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { const g = new THREE.BoxGeometry(0.46, 0.12, 0.1).translate(0.2, 0, 0).rotateY(-atan2(b, a)); add(g, '#cfd6d8', a * w / 2, y0 + H + 0.08, b * w / 2); stroke([[a * (w / 2 + 0.1), y0 + H + 0.2, b * (w / 2 + 0.1)], [a * (w / 2 + 0.32), y0 + H + 0.14, b * (w / 2 + 0.32)]], 0.9); } // the eagles
+    // the crown: seven steel arches, each inside the last, with triangular windows that light up
+    const yc = y0 + H + 0.14, steel = ['#f1f5f6', '#e2e9ec'];
+    for (let i = 0; i < 7; i++) {
+      const a = 0.75 * (1 - i * 0.125), y = yc + i * 0.4 - 0.02, k = 1.72, pts = [[-a, 0], ...Array.from({ length: 25 }, (_, j) => { const t = PI - j / 24 * PI; return [cos(t) * a, 0.1 + sin(t) * a * k]; }), [a, 0]];
+      const arch = () => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))), { depth: a * 2, bevelEnabled: false }).translate(0, 0, -a);
+      crisp(arch(), steel[i % 2], 0, y, 0); crisp(arch().rotateY(PI / 2), steel[i % 2], 0, y, 0);
+      for (const ry of [0, PI / 2, -PI / 2]) {
+        const q = (r, t, o = 0.012) => { const u = cos(t) * a * r, v = y + 0.1 + sin(t) * a * k * r; return [cos(ry) * u + sin(ry) * (a + o), v, -sin(ry) * u + cos(ry) * (a + o)]; };
+        stroke(Array.from({ length: 21 }, (_, j) => q(0.93, j / 20 * PI)), 0.5);
+        if (i < 6) for (let j = 0, n = 9 - i; j < n; j++) { const t = PI * (j + 0.5) / n, d = 1.05 / n; glowing(1, () => faces([[q(0.64, t - d), q(0.64, t + d), q(0.9, t)]], '#59636a')); }
+      }
+    }
+    const tip = yc + 2.4 + 0.1 + 0.75 * 0.25 * 1.72; crisp(new THREE.ConeGeometry(0.1, 2.5, 8), '#cfd6d8', 0, tip + 1.1, 0); ring(0, tip + 0.2, 0, 0.12, 0.6, 14); ring(0, tip + 0.5, 0, 0.09, 0.6, 14);
+  }
+
+  function timesBuilding(x, z) { // 52 floors in the shape of a cross, behind screens of white ceramic rods
+    at(x, z); block(x, z, 4.4, 4.2); block(x + 2.9, z, 3.4, 3.8);
+    const H = 10.3, F = 32, f = (H - 1.7) / F, rod = '#ffffff', steel = '#8f9698';
+    box('#dfe9ec', 0, 0, 0, 3, H, 4); box('#d3dfe4', 0, 0, 0, 4.2, H, 2.8);
+    const screen = (cx, cz, ry, w, y1, bays) => {
+      const ux = cos(ry), uz = -sin(ry), nx = sin(ry), nz = cos(ry), on = (u, y, o) => [cx + ux * u + nx * o, y, cz + uz * u + nz * o];
+      for (let j = 0; j < F; j++) { const y = 1.7 + j * f;
+        for (let i = 0; i < bays; i++) pane(...on(-w / 2 + (i + 0.5) * w / bays, y + f * 0.26, 0.02), w / bays * 0.84, f * 0.44, ry, '#6f8593');
+        pane(...on(0, y + f * 0.76, 0.09), w, f * 0.46, ry, rod, false); for (let k = 0; k < 3; k++) stroke([on(-w / 2, y + f * (0.55 + k * 0.2), 0.1), on(w / 2, y + f * (0.55 + k * 0.2), 0.1)], 0.42);
+      }
+      for (let y = H + 0.03; y < y1; y += f / 3) stroke([on(-w / 2, y, 0.1), on(w / 2, y, 0.1)], 0.45); // the screens run on past the roof
+      for (let i = 0; i <= 4; i++) stroke([on(-w / 2 + w * i / 4, 1.6, 0.11), on(-w / 2 + w * i / 4, y1, 0.11)], i % 4 ? 0.6 : 1);
+    };
+    screen(0, 2, 0, 2.9, 11.7, 10); for (const s of [-1, 1]) screen(s * 2.1, 0, s * PI / 2, 2.7, 11.7, 9);
+    for (const s of [-1, 1]) for (const [px, pz] of [[1.8, 1.42]]) for (let j = 0; j < 8; j++) { // the notched corners, with rods crossed in an X
+      const y = 0.3 + j * 1.24, a = s * 1.54, b = s * 2.06; stroke([[a, y, pz + 0.02], [b, y + 1.24, pz + 0.02]], 0.9); stroke([[b, y, pz + 0.02], [a, y + 1.24, pz + 0.02]], 0.9); stroke([[a, y, pz + 0.02], [b, y, pz + 0.02]], 0.7);
+      for (let k = 1; k < 5; k++) stroke([[a, y + k * 0.248, pz + 0.015], [b, y + k * 0.248, pz + 0.015]], 0.35);
+    }
+    box(steel, 0, H, 0, 1.9, 0.6, 1.9); for (const [y, r, h] of [[H + 0.6, 0.07, 1.5], [H + 2.1, 0.045, 1.2], [H + 3.3, 0.02, 0.9]]) box('#d9dcda', 0, y, 0, r * 2, h, r * 2); // roof garden room and mast
+    // lobby and canopy, and the low podium to the east
+    box('#dfe6e6', 0, 0, 2.02, 2.9, 1.5, 0.16); for (let i = 0; i < 8; i++) { const u = -1.27 + i * 0.363; if (abs(u) > 0.4) pane(u, 0.7, 2.12, 0.3, 1.2, 0, '#5d6d77', true); stroke([[u - 0.18, 0.05, 2.13], [u - 0.18, 1.45, 2.13]], 0.6); }
+    pane(0, 0.62, 2.13, 0.66, 1.1, 0, '#ffd98a', true); stroke([[0, 0.07, 2.14], [0, 1.17, 2.14]], 0.7); glowing(2, () => box('#f4efff', 0, 1.5, 2.35, 3.2, 0.72, 0.1)); box(steel, 0, 1.42, 2.4, 3.3, 0.07, 0.6);
+    box('#c3cdd0', 3.4, 0, 0, 2.5, 1.5, 3.7); for (let j = 0; j < 4; j++) { const y = 0.12 + j * 0.35; for (let i = 0; i < 9; i++) pane(2.28 + i * 0.28, y + 0.13, 1.87, 0.22, 0.17, 0, '#5d6d77'); for (let k = 0; k < 2; k++) stroke([[2.15, y + 0.26 + k * 0.05, 1.9], [4.65, y + 0.26 + k * 0.05, 1.9]], 0.45); }
+  }
+
+  function flatiron(x, z) { // the narrow prow looks at you
+    at(x, z); block(x, z - 0.4, 3.2, 4.2);
+    const P = [[-0.32, 2], [0.32, 2], [1.75, -2], [-1.75, -2]], c = '#ffe9c4', trim = '#fff5df', H = 6.6;
+    slab(grown(P, 1.02), 1.3, '#f6dcb4'); slab(grown(P, 1.06), 0.12, trim, 1.3); slab(P, H - 2.6, c, 1.42); slab(grown(P, 1.05), 0.1, trim, H - 1.18); slab(P, 0.9, c, H - 1.08);
+    slab(grown(P, 1.07), 0.09, trim, H - 0.18); slab(grown(P, 1.16), 0.13, trim, H - 0.09); slab(grown(P, 1.09), 0.12, '#f0d6ae', H + 0.04); // the heavy cornice
+    const side = (s, y, h, o, k = 1) => { const a = [s * 0.32 * k, 2 * k], b = [s * 1.75 * k, -2 * k], dx = b[0] - a[0], dz = b[1] - a[1], L = hypot(dx, dz), n = [-dz * s / L * 1, dx * s / L]; wall((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, L * 0.95, h, atan2(n[0], n[1]), o); };
+    const o = { bay: 0.3, floor: 0.27, each: 1, ww: 0.13, wh: 0.17, lines: true, piers: false };
+    for (const s of [-1, 1]) { side(s, 0.1, 1.2, { ...o, floor: 0.4, wh: 0.27, ww: 0.17, piers: true }, 1.02); side(s, 1.5, H - 2.7, o); side(s, H - 1.02, 0.8, { ...o, floor: 0.4, wh: 0.26, piers: true }); }
+    for (let y = 1.62; y < H - 0.3; y += 0.27) { pane(0, y, 2.02, 0.17, 0.17); for (const s of [-1, 1]) pane(s * 0.21, y, 2.02, 0.08, 0.17); if (rnd() < 0.8) stroke([[-0.31, y - 0.12, 2.01], [0.31, y - 0.12, 2.01]], 0.4); }
+    for (let y = 0.24; y < 1.3; y += 0.13) stroke([[-0.33, y, 2.05], [0.33, y, 2.05]], 0.4); pane(0, 0.45, 2.06, 0.3, 0.66, 0, '#6b5636', true);
+    for (let i = -3; i <= 3; i++) stroke([[i * 0.105, H - 0.18, 2.16], [i * 0.115, H - 0.04, 2.3]], 0.5);
+  }
+
+  function oneWorldTrade(x, z) { // a square that turns by 45 degrees on its way up
+    at(x, z); block(x, z, 2.2, 2.2); const a = 1.05, y0 = 1.5, y1 = 13, b = [[-a, a], [a, a], [a, -a], [-a, -a]], t = [[0, a], [a, 0], [0, -a], [-a, 0]].map(([p, q]) => [p * 1.0, q * 1.0]);
+    box('#dfe8ec', 0, 0, 0, 2.1, y0, 2.1); for (let i = 0; i < 15; i++) for (const s of [0, 1]) stroke([[-0.98 + i * 0.14, 0.05 + s * 0.75, 1.06], [-0.98 + i * 0.14, 0.7 + s * 0.75, 1.06]], 0.45);
+    const L = ([p, q], y) => [p, y, q];
+    for (let i = 0; i < 4; i++) { const n = (i + 1) % 4; // t[i] sits above the middle of the edge from b[i] to b[n]
+      faces([[L(b[i], y0), L(b[n], y0), L(t[i], y1)]], i % 2 ? '#b9ced8' : '#d3e2e9'); faces([[L(b[n], y0), L(t[n], y1), L(t[i], y1)]], '#c3d6df');
+      for (let k = 1; k < 26; k++) { const u = k / 26, y = y0 + (y1 - y0) * u, mixp = (p, q) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; const c = mixp(b[i], t[i]), d = mixp(b[n], t[i]), e = mixp(b[n], t[n]); stroke([L(c, y), L(d, y)].map(([p, h, q]) => [p * 1.006, h, q * 1.006]), 0.35); stroke([L(d, y), L(e, y)].map(([p, h, q]) => [p * 1.006, h, q * 1.006]), 0.35); } }
+    slab(t, 0.3, '#dfe8ec', y1); ring(0, y1 + 0.45, 0, 0.6, 0.9, 30); ring(0, y1 + 0.58, 0, 0.6, 0.6, 30); cyl('#dfe8ec', 0, y1 + 0.3, 0, 0.58, 0.5, 0.26, 24);
+    for (const [y, r, h] of [[y1 + 0.5, 0.07, 1.5], [y1 + 2, 0.045, 1.3], [y1 + 3.3, 0.02, 0.8]]) { box('#b7c1c5', 0, y, 0, r * 2, h, r * 2); ring(0, y + h, 0, r * 2.2, 0.5, 10); } for (const s of [-1, 1]) stroke([[s * 0.5, y1 + 0.5, 0], [0, y1 + 1.8, 0]], 0.45);
+  }
+
+  function brooklynBridge(deckY, cableY) { // cables, suspenders and the diagonal stays that make its web
+    for (const z of [1.3, 4.7]) {
+      for (const [a, b] of [[57, 62], [62, 70], [70, 75]]) for (const o of [-0.06, 0.06]) stroke(Array.from({ length: 21 }, (_, i) => { const x = a + (b - a) * i / 20; return [x, cableY(x) + o, z]; }), 1.1);
+      for (let x = 57.7; x < 74.6; x += 0.33) { const y = cableY(x), d = deckY(x); if (y > d + 0.25) stroke([[x, y, z], [x, d, z]], 0.5); }
+      for (const t of [62, 70]) for (const s of [-1, 1]) for (let i = 1; i < 11; i++) { const x = t + s * (0.5 + i * 0.32); if (deckY(x) < cableY(x)) stroke([[t + s * 0.5, 6.9, z], [x, deckY(x) + 0.05, z]], 0.42); }
+      for (const h of [0.3, 0.5]) stroke(Array.from({ length: 34 }, (_, i) => { const x = 57.7 + i * 0.5; return [x, deckY(x) + h, z]; }), 0.7);
+    }
+    for (const x of [62, 70]) for (let i = 0; i < 26; i++) { const y = -1 + i * 0.29, n = 3; for (const s of [-1, 1]) { stroke([[x - 0.55, y, 3 + s * 2.42], [x + 0.55, y, 3 + s * 2.42]], 0.4); } // courses of stone
+      for (const s of [-1, 1]) if (rnd() < 0.8) { const a = y > 4.6 ? -2.3 : 1.85, b = y > 5.9 ? 2.3 : y > 4.6 ? -1.7 : 2.4; stroke([[x + s * 0.58, y, 3 + a], [x + s * 0.58, y, 3 + b]], 0.4); } }
+  }
+
+  function cnTower(x, z) { // three tapering legs around a hexagonal core
+    at(x, z); block(x, z, 3, 3); const grey = '#f6f3ea', Y = 10.9, R = (y) => 0.3 + 1.15 * (1 - y / Y) ** 2.1;
+    crisp(new THREE.CylinderGeometry(0.26, 0.42, Y, 6, 1), grey, 0, Y / 2, 0);
+    for (let i = 0; i < 3; i++) {
+      const a = PI / 2 + 0.35 + i * PI * 2 / 3, out = Array.from({ length: 19 }, (_, j) => new THREE.Vector2(R(j / 18 * Y), j / 18 * Y)), leg = new THREE.Shape([new THREE.Vector2(0, 0), ...out, new THREE.Vector2(0, Y)]);
+      crisp(new THREE.ExtrudeGeometry(leg, { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15).rotateY(-a), grey);
+      for (const s of [-0.16, 0.16]) for (const k of [0.45, 0.72]) stroke(Array.from({ length: 15 }, (_, j) => { const y = 0.05 + j / 14 * (Y - 0.4), r = 0.2 + (R(y) - 0.2) * k; return [cos(a) * r - sin(a) * s, y, sin(a) * r + cos(a) * s]; }), 0.4);
+    }
+    glowing(2, () => { for (const q of [0.12, 2.1]) for (let i = 0; i < 12; i++) { const y = 0.8 + i * 0.84, r = 0.42 - 0.16 * y / Y + 0.02; box('#c9544a', cos(q) * r, y, sin(q) * r, 0.08, 0.46, 0.08, -q); } }); // glass lifts, lit red at night
+    const turn = (pts, c) => add(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), 48), c), bands = (list) => { for (const [r, y, w = 0.7] of list) ring(0, y, 0, r + 0.008, w, 48); };
+    // the main pod: a white collar, then the decks and the revolving restaurant
+    turn([[0.3, 10.35], [0.62, 10.5], [0.8, 10.62]], '#cfccc4'); turn([[0.8, 10.6], [1.12, 10.68], [1.24, 10.82], [1.24, 10.92], [1.12, 11.04], [0.95, 11.08]], '#fbfaf6');
+    glowing(1, () => { turn([[1.08, 11.08], [1.14, 11.32]], '#6d7f8a'); turn([[1.02, 11.42], [1.06, 11.66]], '#6d7f8a'); turn([[0.78, 11.76], [0.78, 11.94]], '#6d7f8a'); });
+    turn([[1.2, 11.32], [1.22, 11.36], [1.2, 11.42], [0.9, 11.42]], '#eceae4'); turn([[1.1, 11.66], [1.1, 11.74], [0.75, 11.78]], '#eceae4'); turn([[0.84, 11.94], [0.82, 12.02], [0.3, 12.22]], '#eceae4');
+    bands([[0.8, 10.6], [1.12, 10.68, 0.5], [1.24, 10.87], [1.12, 11.04, 0.5], [1.2, 11.33], [1.2, 11.42], [1.1, 11.67], [1.1, 11.74], [0.84, 11.95], [0.82, 12.02]]);
+    for (let i = 0; i < 44; i++) { const a = i / 44 * PI * 2; for (const [r, s, y, h] of [[1.09, 1.15, 11.09, 0.23], [1.03, 1.07, 11.43, 0.22], [0.79, 0.79, 11.77, 0.17]]) stroke([[cos(a) * r, y, sin(a) * r], [cos(a) * s, y + h, sin(a) * s]], 0.4); }
+    crisp(new THREE.CylinderGeometry(0.17, 0.25, 2.4, 6, 1), grey, 0, 13.3, 0);
+    turn([[0.17, 14.2], [0.34, 14.36], [0.36, 14.44]], '#eceae4'); glowing(1, () => turn([[0.36, 14.44], [0.38, 14.6]], '#6d7f8a')); turn([[0.4, 14.6], [0.38, 14.68], [0.14, 14.86]], '#eceae4'); bands([[0.36, 14.44], [0.4, 14.6], [0.38, 14.68, 0.5], [0.17, 14.2, 0.5]]); // the SkyPod
+    for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2; stroke([[cos(a) * 0.37, 14.45, sin(a) * 0.37], [cos(a) * 0.39, 14.6, sin(a) * 0.39]], 0.35); }
+    [[14.8, 0.12, 0.9], [15.7, 0.09, 0.8], [16.5, 0.06, 0.7], [17.2, 0.03, 0.7]].forEach(([y, r, h], i) => { cyl(i % 2 ? '#d8564a' : '#f4f2ec', 0, y, 0, r * 0.85, r, h, 10); ring(0, y, 0, r + 0.03, 0.6, 12); for (const s of [-1, 1]) stroke([[s * r, y, 0.02], [s * r * 0.85, y + h, 0.02]], 0.8); });
+    for (let i = 0; i < 9; i++) crisp(new THREE.BoxGeometry(0.62, 0.5, 0.1), '#eceae4', -1.1 + (i % 3) * 1.1, 0.25, 1.6 - floor(i / 3) * 0.02);
+  }
+
+  function rogersCentre(x, z) { // a ring of concrete under four roof panels: one fixed, two that slide and one that turns
+    at(x, z); block(x, z, 8.4, 8); const R = 4.05, W = 1.55, c = '#f8f4ea', white = '#fbfaf7';
+    add(new THREE.CylinderGeometry(R, R, W, 72, 1), c, 0, W / 2, 0); for (const [y, w] of [[0.02, 0.8], [0.42, 0.5], [0.5, 0.5], [1.18, 0.5], [W, 1.1], [W + 0.12, 0.9]]) ring(0, y, 0, R + 0.02, w, 72);
+    add(new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.12, 72, 1), white, 0, W + 0.06, 0);
+    for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * PI, s = [cos(a), sin(a)], ry = PI / 2 - a; pane(s[0] * (R + 0.02), 0.84, s[1] * (R + 0.02), 0.24, 0.5, ry, '#59656f'); if (i % 2) pane(s[0] * (R + 0.02), 0.2, s[1] * (R + 0.02), 0.26, 0.3, ry, '#59656f'); if (i % 4 === 0) box(white, s[0] * (R + 0.05), 0, s[1] * (R + 0.05), 0.13, W, 0.14, ry); }
+    // roof: arched vaults across the middle, a quarter dome at each end
+    const y0 = W + 0.12, vault = (r, h, z0, z1, col) => { const pts = Array.from({ length: 41 }, (_, i) => { const t = PI - i / 40 * PI; return new THREE.Vector2(cos(t) * r, sin(t) * h); }); crisp(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), col, 0, y0, 0);
+      for (let k = 1; k < 6; k++) { const q = z0 + (z1 - z0) * k / 6; stroke(pts.slice(1, -1).map((p) => [p.x * 1.003, y0 + p.y * 1.004, q]), 0.35); } };
+    const cap = (r, h, zc, s) => { // panel seams run up to the crown and around it
+      const g = new THREE.SphereGeometry(1, 48, 14, s > 0 ? PI : 0, PI, 0, PI / 2); add(g.scale(r, h, r), white, 0, y0, zc);
+      const p = (a, e) => [cos(a) * cos(e) * r * 1.004, y0 + sin(e) * h * 1.004, zc + s * sin(a) * cos(e) * r * 1.004];
+      for (let i = 1; i < 16; i++) stroke(Array.from({ length: 13 }, (_, j) => p(i / 16 * PI, j / 12 * PI / 2 * 0.97)), 0.42); for (const e of [0.22, 0.5, 0.8, 1.1, 1.32]) stroke(Array.from({ length: 37 }, (_, j) => p(j / 36 * PI, e)), 0.42);
+    };
+    cap(3.35, 2.15, 0.62, 1); vault(3.62, 2.5, -0.35, 0.62, white); vault(3.85, 2.8, -1.4, -0.35, '#f3f1ec'); cap(3.5, 2.45, -0.5, -1);
+    stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.62, y0 + sin(t) * 2.5, 0.63]; }), 1.1); stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.4, y0 + sin(t) * 2.3, 0.63]; }), 0.5);
+  }
+
+  function engineering7(x, z) { // seven floors of glass behind a skin of folded triangles
+    at(x, z); block(x, z, 7.4, 5.2); const W = 7.4, H = 7, D = 5, n = 9, rows = 5, y0 = 1.62, rh = (H - y0 - 0.1) / rows, cs = ['#b9dbe4', '#e2f0f3', '#9fcbd8', '#f7fbfb'];
+    box('#dbe6e8', 0, 0, 0, W, H, D); box('#fbfaf6', 0, H, 0, W + 0.3, 0.6, D + 0.3); box('#eceae4', -1.4, H + 0.6, -0.5, 3, 0.55, 2); box('#eceae4', 1.9, H + 0.6, -0.8, 1.2, 0.4, 1.4); for (let i = 1; i < 12; i++) stroke([[-2.9 + i * 0.25, H + 0.64, 0.51], [-2.9 + i * 0.25, H + 1.12, 0.51]], 0.4);
+    const skin = (map, n, w) => { for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
+      const l = -w / 2 + i * w / n, r = l + w / n, b = y0 + j * rh, t = b + rh, up = (i + j) % 2, m = [(l + r) / 2 + (up ? 0.12 : -0.12), b + rh * (up ? 0.62 : 0.4), 0.17], q = [[l, b, 0], [r, b, 0], [r, t, 0], [l, t, 0]];
+      for (let k = 0; k < 4; k++) faces([[map(q[k]), map(q[(k + 1) % 4]), map(m)]], cs[(k + up) % 4]);
+    } };
+    skin(([a, y, o]) => [a, y, D / 2 + 0.02 + o], n, W - 0.1); skin(([a, y, o]) => [W / 2 + 0.02 + o, y, -a], 6, D - 0.1); skin(([a, y, o]) => [-W / 2 - 0.02 - o, y, a], 6, D - 0.1);
+    for (let i = 0; i < 24; i++) { const u = -W / 2 + 0.15 + (i + 0.5) * (W - 0.3) / 24; for (const [y, h] of [[0.42, 0.7], [1.16, 0.62]]) pane(u, y, D / 2 + 0.03, 0.24, h, 0, '#6b8794'); stroke([[u - 0.148, 0.02, D / 2 + 0.04], [u - 0.148, y0 - 0.08, D / 2 + 0.04]], 0.45); }
+    stroke([[-W / 2, 0.81, D / 2 + 0.04], [W / 2, 0.81, D / 2 + 0.04]], 0.6); box('#fbfaf6', 0, y0 - 0.1, 0, W + 0.12, 0.12, D + 0.12);
+    box('#46525a', 0, 0, D / 2 + 0.05, 1.9, 1.35, 0.08); pane(-0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); pane(0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); box('#f0c33c', 0, 1.38, D / 2 + 0.35, 2.3, 0.1, 0.8);
+    for (let i = 0; i < 3; i++) box('#e4e1d8', 0, 0, D / 2 + 0.95 - i * 0.18, 2.4, 0.05 + i * 0.05, 0.2);
+  }
+  function footbridge(x0, x1, z, y) { // the glazed walkway between Engineering 5 and 7
+    at((x0 + x1) / 2, z); const L = x1 - x0; box('#dcebee', 0, y, 0, L, 0.95, 1); box('#fbfaf6', 0, y + 0.95, 0, L, 0.1, 1.15); box('#fbfaf6', 0, y - 0.1, 0, L, 0.1, 1.15);
+    for (let i = 0; i <= L / 0.22; i++) { const u = -L / 2 + i * 0.22; stroke([[u, y, 0.52], [u + (i % 2 ? 0.22 : -0.22), y + 0.95, 0.52]], 0.5); }
+  }
+  function rezOne(x, z) {
+    at(x, z); block(x, z, 7.2, 5.2); const o = { bay: 0.6, floor: 0.53, each: 2, ww: 0.19, wh: 0.3, piers: false, lines: true };
+    mass('#e8a78c', -1.9, 1.6, 0, 3.5, 8, 5, { ...o, trim: '#f4e9dc' }); mass('#fffaf0', 1.7, 1.6, 0.15, 3.5, 9.2, 5, { ...o, bay: 0.58, trim: '#fbf8f0' });
+    for (let i = 2; i < 16; i++) { const y = 1.98 + i * 0.53; box('#ffffff', 1.7, y, 2.85, 1.5, 0.05, 0.42); stroke([[0.96, y + 0.24, 3.05], [2.44, y + 0.24, 3.05]], 0.7); for (const k of [0.96, 1.7, 2.44]) stroke([[k, y + 0.03, 3.05], [k, y + 0.24, 3.05]], 0.4); } // balconies
+    box('#dbe3e4', -0.1, 0, 0.05, 7.1, 1.6, 5.1); box('#fbf8f0', -0.1, 1.5, 0.05, 7.25, 0.14, 5.25); for (let i = 0; i < 18; i++) { const u = -3.5 + i * 0.4; if (abs(u) > 0.95) pane(u + 0.02, 0.7, 2.62, 0.32, 1.1, 0, '#6b7a83'); stroke([[u - 0.18, 0.04, 2.63], [u - 0.18, 1.5, 2.63]], 0.45); }
+    for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.75, 2.9, 3.4, 0.95, 0.12); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
+    box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
+  }
+  return { empireState, chrysler, timesBuilding, flatiron, oneWorldTrade, brooklynBridge, cnTower, rogersCentre, engineering7, footbridge, rezOne, crisp };
+}
