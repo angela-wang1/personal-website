@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Angela Wang</title>
-<meta name="claude:search" content="An interactive personal website for Angela Wang, a software engineer at Datadog. Visitors steer a round calico cat along a 3D path through Waterloo, Toronto and New York, step into landmarks to read about career and projects and find three local animals. A portfolio site that plays like a cosy exploration game.">
+<meta name="claude:search" content="An interactive personal website for Angela Wang, a software engineer at Datadog. Visitors steer a round calico cat along a 3D path through Waterloo, Toronto and New York, step into landmarks to read about career and projects, and switch between a flowery day and a glowing night and find three local animals. A portfolio site that plays like a cosy exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Angela Wang, software engineer at Datadog. Take a 3D walk through Waterloo, Toronto and New York.">
 <meta name="theme-color" content="#a9d0de">
@@ -23,6 +23,11 @@
     <button id="open-about" data-open="about">About</button>
   </div>
 </header>
+
+<button id="mode" aria-label="Switch to night">
+  <svg class="sun" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>
+  <svg class="moon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z" fill="currentColor"/></svg>
+</button>
 
 <div id="friends" role="status" aria-label="Locals found">
   <span data-f="goose">Goose</span><span data-f="raccoon">Raccoon</span><span data-f="pigeon">Pigeon</span>
