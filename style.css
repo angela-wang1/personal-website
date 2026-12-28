@@ -12,6 +12,17 @@ h1,h2,h3{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600;line-heig
 button{font:700 16px/1 Overpass,"Trebuchet MS",sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:4px 16px 0}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
+#loading{position:fixed;inset:0;z-index:5;background:#fbf8f1;display:grid;grid-template-columns:repeat(4,14px);place-content:center;justify-items:center;gap:14px 12px;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+[data-mode=night] #loading{background:#23295a}
+.loading #loading{opacity:1;visibility:visible;transition:none}
+#loading svg{grid-column:1/-1;justify-self:center;filter:drop-shadow(0 2px 5px #17344255);animation:bob .7s ease-in-out infinite alternate}
+#loading i{width:9px;height:9px;border-radius:50%;background:#b9ad9d;animation:dot 1.2s infinite}
+#loading i:nth-of-type(2){animation-delay:.15s}#loading i:nth-of-type(3){animation-delay:.3s}#loading i:nth-of-type(4){animation-delay:.45s}
+#loading span{grid-column:1/-1;font-weight:700}
+.loading header{z-index:6}
+@keyframes bob{from{transform:translateY(5px) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}25%{opacity:1;transform:scale(1.25)}}
+
 header{position:fixed;left:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);background:var(--sign);color:#fff;padding:18px 20px 18px;border-radius:14px;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 5px #fff}
 h1{font-size:clamp(32px,4.4vw,46px)}
 header p{margin:6px 0 0}
@@ -69,7 +80,7 @@ ol p{margin:4px 0 0}
   #friends span{font-size:13px;padding:7px 10px 4px}
 }
 @media(max-height:560px){#hint{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(min-width:641px) and (max-width:1160px){#caption{left:auto;right:clamp(16px,3vw,36px);top:84px;translate:0 0;max-width:290px}}
 @media(min-width:1080px){#next{left:clamp(16px,3vw,36px);bottom:clamp(14px,3vh,28px);translate:0 0;max-width:calc(50vw - 300px);white-space:normal;line-height:1.15}}
 @media(min-width:641px) and (max-width:1079px){#hint{right:auto;left:50%;bottom:168px;translate:-50% 0;width:max-content}}

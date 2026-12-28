@@ -524,7 +524,7 @@ block(13.5, -10.6, 9, 0.4);
 // the walker: a very round calico cat, modelled in Blender (see tools/cat.py)
 const hero = new THREE.Group(), bones = {};
 scene.add(hero);
-new GLTFLoader().loadAsync('./models/cat.glb').then(({ scene: cat }) => {
+const catIn = new GLTFLoader().loadAsync('./models/cat.glb').then(({ scene: cat }) => {
   cat.traverse((o) => {
     if (o.isBone) bones[o.name] = o;
     if (/^(eye|glint)/.test(o.name)) (bones.eyes ??= []).push(o);
@@ -826,3 +826,4 @@ function size() { renderer.setPixelRatio(min(devicePixelRatio, phone ? 1.6 : 2))
 addEventListener('resize', size); size();
 let prev = 0;
 renderer.setAnimationLoop((t) => { const dt = min(0.05, (t - prev) / 1000 || 0.016); prev = t; step(dt); draw(); });
+catIn.then(() => requestAnimationFrame(() => requestAnimationFrame(window.ready))); // lift the loading screen once the cat has been drawn

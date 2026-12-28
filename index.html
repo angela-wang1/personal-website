@@ -10,6 +10,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="landmarks.js">
+<link rel="preload" href="models/scenery.glb" as="fetch" crossorigin>
+<link rel="preload" href="models/cat.glb" as="fetch" crossorigin>
+<script>
+// pick day or night before anything shows, and never leave the loading screen up if something breaks
+{
+  let saved; try { saved = localStorage.getItem('mode'); } catch {}
+  const h = new Date().getHours(), html = document.documentElement;
+  html.dataset.mode = saved || (h < 7 || h >= 19 ? 'night' : 'day'); html.classList.add('loading');
+  window.ready = () => html.classList.remove('loading');
+  addEventListener('error', ready); addEventListener('unhandledrejection', ready);
+}
+</script>
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="3D walk through Waterloo, Toronto and New York. Scroll, swipe or use the arrow keys to move along the path. The picture fills in as you go."></canvas>
@@ -81,7 +98,13 @@
   <p class="out"><a href="https://github.com/angela-wang1">GitHub</a> <a href="https://www.linkedin.com/in/angelawang25">LinkedIn</a></p>
 </dialog>
 
-<noscript><style>dialog{display:block!important;position:static!important}</style></noscript>
-<script type="module" src="world.js"></script>
+<div id="loading" role="status">
+  <svg viewBox="0 0 32 32" width="104" height="104" aria-hidden="true"><path d="M5 4l8 6H5z" fill="#e79a55"/><path d="M27 4l-8 6h8z" fill="#4a3a40"/><ellipse cx="16" cy="18" rx="13" ry="11" fill="#fff6ec"/><path d="M3.500 14C6 8 11 7 14.500 7.100 14 13 9 16 3.500 14z" fill="#e79a55"/><path d="M28.500 14C26 8 21 7 17.500 7.100 18 13 23 16 28.500 14z" fill="#4a3a40"/><circle cx="11" cy="18.500" r="1.700" fill="#2f2529"/><circle cx="21" cy="18.500" r="1.700" fill="#2f2529"/><path d="M14.500 21h3L16 22.800z" fill="#e8898c"/></svg>
+  <i></i><i></i><i></i><i></i>
+  <span>Loading</span>
+</div>
+
+<noscript><style>#loading{display:none}dialog{display:block!important;position:static!important}</style></noscript>
+<script type="module" src="world.js" onerror="document.body.classList.add('flat');ready()"></script>
 </body>
 </html>
