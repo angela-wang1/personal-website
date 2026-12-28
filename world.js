@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { landmarks, friends as friendInfo } from './landmarks.js';
 
@@ -431,42 +432,26 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), S = (r) => new THREE.Sphe
 });
 block(13.5, -10.6, 9, 0.4);
 
-// the walker: a very round calico cat
-const hero = new THREE.Group(), legs = [];
-let tail;
-{
-  const cream = new THREE.Color('#fff6ec'), ginger = new THREE.Color('#e79a55'), dark = new THREE.Color('#4a3a40');
-  // a ball with calico patches: [x, y, z, size, colour], in ball-sized units
-  const furry = (rad, patches, seg = 72) => {
-    const g = new THREE.SphereGeometry(rad, seg, seg * 0.75), p = g.attributes.position, c = new Float32Array(p.count * 3), q = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      q.fromBufferAttribute(p, i).divideScalar(rad); let k = cream;
-      for (const [x, y, z, size, colour] of patches) if (hypot(q.x - x, q.y - y, q.z - z) + sin(q.x * 9 + q.z * 7) * 0.05 < size) k = colour;
-      k.toArray(c, i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = true; return m;
-  };
-  const body = furry(0.68, [[-0.6, 0.65, -0.45, 0.72, ginger], [0.75, 0.55, 0.1, 0.6, dark], [0.35, 0.35, -0.9, 0.42, dark], [-0.85, -0.1, 0.45, 0.4, ginger]]);
-  body.position.y = 0.74; body.scale.set(1.04, 0.93, 1.12); hero.add(body);
-  const head = new THREE.Group(); head.position.set(0, 1.28, 0.48); hero.add(head);
-  const skull = furry(0.5, [[-0.6, 0.72, 0.2, 0.66, ginger], [0.62, 0.68, 0.15, 0.62, dark], [0.1, 0.5, -0.9, 0.45, ginger]]); skull.scale.set(1.14, 0.94, 0.98); head.add(skull);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.ConeGeometry(0.2, 0.34, 20), c = s < 0 ? '#e79a55' : '#4a3a40';
-    part(head, ear, c, s * 0.33, 0.47, -0.02, 0, 0, -s * 0.32); part(head, new THREE.ConeGeometry(0.11, 0.22, 16), '#f3aeb0', s * 0.325, 0.45, 0.115, 0.1, 0, -s * 0.32);
-    part(head, S(0.062), '#2f2529', s * 0.2, 0.03, 0.455).scale.y = 1.25; part(head, S(0.018), '#ffffff', s * 0.2 + 0.02, 0.065, 0.512);
-    part(head, S(0.075), '#f5b5ae', s * 0.35, -0.1, 0.385).scale.set(1, 0.6, 0.4);
-    part(head, S(0.1), '#fffaf3', s * 0.075, -0.115, 0.455).scale.set(1, 0.8, 0.6);
-    for (const y of [-0.06, -0.13]) part(head, Y(0.007, 0.007, 0.34, 5), '#b99a94', s * 0.42, y, 0.4, 0, -s * 0.5, PI / 2 + s * (y + 0.09) * 3);
-  }
-  part(head, S(0.04), '#e8898c', 0, -0.055, 0.51).scale.set(1.3, 0.85, 0.7);
-  [[-0.3, 0.42, '#fff6ec'], [0.3, 0.42, '#4a3a40'], [0.3, -0.42, '#e79a55'], [-0.3, -0.42, '#fff6ec']].forEach(([x, z, c]) => {
-    const l = new THREE.Group(); l.position.set(x, 0.36, z); part(l, Y(0.15, 0.16, 0.3, 16), c, 0, -0.14, 0); part(l, S(0.17), '#fffaf3', 0, -0.25, 0.05).scale.set(1, 0.62, 1.15); hero.add(l); legs.push(l);
+// the walker: a very round calico cat, modelled in Blender (see tools/cat.py)
+const hero = new THREE.Group(), bones = {};
+scene.add(hero);
+new GLTFLoader().loadAsync('./models/cat.glb').then(({ scene: cat }) => {
+  cat.traverse((o) => {
+    if (o.isBone) bones[o.name] = o;
+    if (/^(eye|glint)/.test(o.name)) (bones.eyes ??= []).push(o);
+    if (!o.isMesh) return;
+    o.castShadow = o.name !== 'whiskers'; o.receiveShadow = true; o.frustumCulled = false;
   });
-  tail = new THREE.Group(); tail.position.set(0, 0.85, -0.66); hero.add(tail);
-  const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.12, -0.3], [0, 0.5, -0.45], [0, 0.9, -0.36], [0, 1.1, -0.18]].map((p) => new THREE.Vector3(...p)));
-  for (let i = 0; i <= 26; i++) { const p = curve.getPoint(i / 26); part(tail, S(0.115), i > 20 ? '#4a3a40' : i > 8 ? '#e79a55' : '#fff6ec', p.x, p.y, p.z); }
-  scene.add(hero);
+  hero.add(cat);
+}).catch((e) => console.error('The cat did not load', e));
+function poseCat(sw) {
+  if (!bones.head) return;
+  const swing = sin(me.phase) * 0.62 * sw, idle = calm ? 0 : 1 - sw;
+  bones.legFL.rotation.x = bones.legBR.rotation.x = swing; bones.legFR.rotation.x = bones.legBL.rotation.x = -swing;
+  bones.head.rotation.set(sin(me.phase * 2) * 0.035 * sw + sin(clock * 2.4) * 0.012 * idle, sin(clock * 0.7) * 0.16 * idle, sin(clock * 0.9) * 0.05 * idle + sin(me.phase) * 0.03 * sw);
+  bones.body.scale.setScalar(1 + sin(clock * 2.4) * 0.008 * idle); bones.body.rotation.z = sin(me.phase) * 0.035 * sw;
+  if (!calm) { bones.tail1.rotation.z = sin(clock * 2.2) * 0.16; bones.tail2.rotation.z = sin(clock * 2.2 - 0.7) * 0.2; bones.tail3.rotation.z = sin(clock * 2.2 - 1.4) * 0.3; }
+  const blink = !calm && clock % 3.7 < 0.13 ? 0.08 : 1; for (const e of bones.eyes) e.scale.y = blink;
 }
 
 const pals = {};
@@ -609,7 +594,7 @@ const setMode = (n, now) => {
 }
 function decor(dt) {
   if (nightAt !== nightTo) setNight(nightTo > nightAt ? min(1, nightAt + dt / 1.4) : max(0, nightAt - dt / 1.4));
-  stars.position.copy(eye); moon.position.set(eye.x + 40 + sin(yaw) * 30, eye.y + 27, eye.z - 118); moon.lookAt(eye); lantern.position.set(me.x, 2.6, me.z + 1.2);
+  stars.position.copy(eye); moon.position.set(eye.x + 40 + sin(yaw) * 30, eye.y + 27, eye.z - 118); moon.lookAt(eye); lantern.position.set(me.x, 3.9, me.z + 1.8);
   if (calm) return;
   for (const g of clouds) { g.position.x += dt * 0.35; if (g.position.x > 115) g.position.x = -95; }
   for (const f of flutter) { const a = clock * 0.6 + f.o; f.g.position.set(f.x + sin(a) * 1.6, 0.9 + sin(a * 2.3) * 0.35, f.z + cos(a * 1.3) * 1.2); f.g.rotation.y = a; f.g.children[0].rotation.z = sin(clock * 14 + f.o) * 0.9; f.g.children[1].rotation.z = -f.g.children[0].rotation.z; }
@@ -712,8 +697,7 @@ function step(dt) {
   me.phase += min(me.v, 11) * dt * 1.9;
   const sw = min(1, me.v / 5);
   hero.position.set(me.x, groundY(me.x, me.z) + (calm ? 0 : abs(sin(me.phase)) * 0.1 * sw), me.z); hero.rotation.y = me.dir; hero.rotation.x = sw * (fast ? 0.1 : 0.03);
-  legs[0].rotation.x = sin(me.phase) * 0.8 * sw; legs[1].rotation.x = -legs[0].rotation.x; legs[2].rotation.x = legs[0].rotation.x; legs[3].rotation.x = -legs[0].rotation.x;
-  if (!calm) { tail.rotation.z = sin(clock * 2.2) * 0.22; hero.scale.set(1 + sin(clock * 2.4) * 0.008, 1 + sin(clock * 2.4) * 0.014, 1); }
+  poseCat(sw);
 
   const last = trail[0]; if (!last || hypot(last[0] - me.x, last[1] - me.z) > 0.2) { trail.unshift([me.x, me.z]); if (trail.length > 60) trail.pop(); }
   for (const n in pals) {
