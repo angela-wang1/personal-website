@@ -20,7 +20,6 @@ const openPanel = (id, item) => {
   const li = item && document.getElementById(item);
   if (li) { li.classList.add('here'); li.scrollIntoView({ block: 'center' }); }
 };
-for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => openPanel(b.dataset.open);
 for (const d of document.querySelectorAll('dialog')) {
   d.querySelector('.x').onclick = () => d.close();
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });

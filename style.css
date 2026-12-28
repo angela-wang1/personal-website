@@ -14,15 +14,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 header{position:fixed;left:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);background:var(--sign);color:#fff;padding:18px 20px 18px;border-radius:14px;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 5px #fff}
 h1{font-size:clamp(32px,4.4vw,46px)}
-header p{margin:6px 0 12px}
-.links{display:flex;gap:8px}
-.links button{background:#fff;color:var(--sign);border-radius:9px}
-.links button:first-child{background:var(--coat);color:var(--ink)}
-.links button:focus-visible{outline-color:#fff}
+header p{margin:6px 0 0}
 
 #mode{position:fixed;right:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);width:48px;height:48px;padding:12px;border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #17344233}
 #mode svg{display:block}.sun,[data-mode=night] .moon{display:none!important}[data-mode=night] .sun{display:block!important}
-[data-mode=night] .links button:first-child,[data-mode=night] #enter,[data-mode=night] #friends .on{color:#1c1f52}[data-mode=night] .links button{color:#262a6b}[data-mode=night] #hint{background:var(--paper)}[data-mode=night] #next{background:var(--coat);color:#1c1f52}[data-mode=night] .out a{background:var(--soft)}
+[data-mode=night] #enter,[data-mode=night] #friends .on{color:#1c1f52}[data-mode=night] #hint{background:var(--paper)}[data-mode=night] #next{background:var(--coat);color:#1c1f52}[data-mode=night] .out a{background:var(--soft)}
 #friends{position:fixed;right:calc(clamp(16px,3vw,36px) + 58px);top:calc(clamp(16px,3vw,32px) + 7px);display:flex;gap:6px}
 #friends span{background:#ffffffb8;color:#48616c;border-radius:99px;padding:8px 13px 5px;font-weight:700;font-size:14px;line-height:1.2}
 #friends .on{background:var(--coat);color:var(--ink)}
@@ -58,13 +54,13 @@ ol p{margin:4px 0 0}
 .role{font-weight:700}
 
 .flat{overflow:auto}
-.flat canvas,.flat nav,.flat #friends,.flat #hint,.flat #next,.flat #mode,.flat #caption,.flat .links,.flat .x{display:none}
+.flat canvas,.flat nav,.flat #friends,.flat #hint,.flat #next,.flat #mode,.flat #caption,.flat .x{display:none}
 .flat header,.flat dialog{display:block;position:static;margin:24px auto;width:min(620px,calc(100vw - 32px));max-height:none}
 
 @media(max-width:640px){
   header{padding:14px 16px}
-  header p{margin:4px 0 10px}
-  #friends{display:none}#caption{top:172px}#hint{right:auto;left:50%;bottom:168px;translate:-50% 0;width:max-content;font-size:14px}.links button{padding-inline:12px}
+  header p{margin:4px 0 0}
+  #friends{display:none}#caption{top:112px}#hint{right:auto;left:50%;bottom:168px;translate:-50% 0;width:max-content;font-size:14px}
   #friends span{font-size:13px;padding:7px 10px 4px}
 }
 @media(max-height:560px){#hint{display:none}}
