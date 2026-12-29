@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Angela Wang</title>
-<meta name="claude:search" content="An interactive personal website for Angela Wang, a software engineer at Datadog. Visitors steer a round calico cat along a 3D path through Waterloo, Toronto and New York, step into landmarks to read a short career timeline, switch between a flowery day and a glowing night, and collect four animals. A portfolio site that plays like a cosy exploration game.">
+<meta name="claude:search" content="An interactive personal website for Angela Wang, a software engineer at Datadog. Visitors steer a round calico cat along a 3D path through Waterloo, Toronto and New York, switch between a flowery day and a glowing night, and collect four animals. A portfolio site that plays like a cosy exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Angela Wang, software engineer at Datadog. Take a 3D walk through Waterloo, Toronto and New York.">
 <meta name="robots" content="noindex">
@@ -63,7 +63,7 @@
 </form>
 <script>gate(document.getElementById('gate'))</script>
 
-<canvas id="world" tabindex="0" aria-label="3D walk through Waterloo, Toronto and New York. Scroll, swipe or use the arrow keys to move along the path. The picture fills in as you go. At a landmark with a red ring, press Enter or click the building for career details."></canvas>
+<canvas id="world" tabindex="0" aria-label="3D walk through Waterloo, Toronto and New York. Scroll, swipe or use the arrow keys to move along the path. The picture fills in as you go."></canvas>
 
 <header>
   <h1><svg class="name" viewBox="-14 -74 528 98" role="img" aria-label="Angela Wang">
@@ -81,12 +81,12 @@
 
 <p id="caption" aria-hidden="true"></p>
 <p id="spoken" role="status"></p>
-<button id="enter" tabindex="-1" hidden></button>
 
 <section id="beyond" aria-labelledby="beyond-h">
   <h2 id="beyond-h">Next destination</h2>
   <p>Somewhere new, with good people and hard problems to solve. If that sounds like your team, say hello.</p>
   <p class="out"><a href="https://www.linkedin.com/in/angelawang25">LinkedIn</a> <a href="https://github.com/angela-wang1">GitHub</a></p>
+  <p class="credit">Building footprints © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://overturemaps.org">Overture Maps</a></p>
 </section>
 
 
@@ -95,45 +95,6 @@
     <input id="scrub" type="range" min="0" max="100" step="0.01" value="0" aria-label="Position along the walk">
   </div>
 </nav>
-
-<dialog id="career" aria-labelledby="career-h">
-  <button class="x" aria-label="Close">Close</button>
-  <h2 id="career-h">Career</h2>
-  <ol>
-    <li id="datadog-now">
-      <h3>Datadog</h3>
-      <p class="role">Software Engineer</p>
-      <p class="when">Now</p>
-    </li>
-    <li id="datadog">
-      <h3>Datadog</h3>
-      <p class="role">Software Engineer Intern, New York</p>
-      <p class="when">Summer 2024</p>
-    </li>
-    <li id="kindred">
-      <h3>Kindred AI</h3>
-      <p class="role">Robotics Validation Engineer Intern, Toronto</p>
-      <p class="when">Winter 2024</p>
-    </li>
-    <li id="mcafee">
-      <h3>McAfee</h3>
-      <p class="role">Software Data Engineer Intern, remote</p>
-      <p class="when">Winter 2023</p>
-    </li>
-    <li id="bionik">
-      <h3>BIONIK Robotics</h3>
-      <p class="role">Software Engineer Intern, remote</p>
-      <p class="when">Winter 2021</p>
-    </li>
-    <li id="edu">
-      <h3>University of Waterloo</h3>
-      <p class="role">BASc in Computer Engineering, Artificial Intelligence Option</p>
-      <p class="when">2025</p>
-    </li>
-  </ol>
-  <p class="out"><a href="https://github.com/angela-wang1">GitHub</a> <a href="https://www.linkedin.com/in/angelawang25">LinkedIn</a></p>
-  <p class="credit">Building footprints © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://overturemaps.org">Overture Maps</a></p>
-</dialog>
 
 <div id="loading" role="status" aria-label="Loading">
   <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="30" pathLength="1"/></svg>

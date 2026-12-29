@@ -4,7 +4,7 @@ A 3D walk through Waterloo, Toronto and New York along one path. Scroll, swipe o
 
 A password screen keeps casual visitors out while the site is unfinished, and each browser remembers it once entered. It is not real security: the files here are public. To open the site to everyone, remove the `gate` form and `class="locked"` from `index.html`, call `start()` in their place, and take out the `noindex` tag.
 
-- `index.html`: the header and the career panel
+- `index.html`: the header, the password screen and the words in space
 - `space.js`: the launch at the end of the walk, and the space scene
 - `friends.js`: the animals that join the walk
 - `monuments.js`: the landmarks (Empire State, Chrysler, New York Times Building, CN Tower, Rogers Centre, City Hall, Times Square, Engineering 7 and more), built from their real proportions

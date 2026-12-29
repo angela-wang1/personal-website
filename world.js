@@ -18,19 +18,6 @@ const tint = (c, k = 0.06) => new THREE.Color(c).lerp(rose, k);
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-/* ---------- panels: work with or without the map ---------- */
-const openPanel = (id, item) => {
-  stop(); $('#' + id).showModal();
-  for (const li of document.querySelectorAll('li.here')) li.classList.remove('here');
-  const li = item && document.getElementById(item);
-  if (li) { li.classList.add('here'); li.scrollIntoView({ block: 'center' }); }
-};
-for (const d of document.querySelectorAll('dialog')) {
-  d.querySelector('.x').onclick = () => d.close();
-  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
-  d.addEventListener('close', () => $('#world').focus());
-}
-
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: $('#world'), antialias: true });
@@ -364,7 +351,7 @@ const roadDist = (x, z) => {
     box(door, 0.62, 0.1, 1.5, 0.55, 1.25, 0.1); box('#8f8780', 0.62, 0, 1.8, 0.7, 0.14, 0.6); plane('#ffe3a1', 0.62, 2.2, 1.52, 0.45, 0.6); plane('#54707f', 0, 3.75, 1.52, 0.4, 0.5);
     block(-16.4 + i * 2.35, -13.2, 2.35, 3.5);
   });
-  // Kindred AI
+  // a brick studio
   at(22.4, -13.4); tower('#c98a5e', 0, 0, 4.2, 4, 5.2, { gx: 1, gy: 1.25, ww: 0.76, wh: 0.8, glass: '#c8dfe8', chance: 0.4 }); box('#ffffff', 0, 5.2, 0, 4.4, 0.25, 4.2);
   box('#33444f', 0, 0, 2.03, 4.2, 1.5, 0.1); plane('#ffe3a1', 0, 0.7, 2.1, 1.3, 1.3); box('#33444f', 0, 1.5, 2.15, 4.2, 0.14, 0.4);
   // green bin
@@ -578,16 +565,6 @@ ride(tram('#d02f28', '#d02f28'), -4, -8.5, -12, 4.5, 2.4); ride(tram('#2f6fb0', 
 const ferry = ride((g) => { part(g, B(3, 0.6, 1.3), '#ffffff', 0, 0, 0); part(g, B(2, 0.6, 1), '#f7ecda', 0, 0.55, 0); part(g, B(2.2, 0.12, 1.15), '#d8412f', 0, 0.9, 0); part(g, Y(0.16, 0.18, 0.7), '#2c6e8a', -0.4, 1.2, 0); }, 0, 0, -8, 5, 1.2);
 ferry.position.y = -0.25; ferry.userData.boat = true;
 
-/* ---------- doors you can open ---------- */
-const doors = [ // on: the building itself, [middle x, middle z, width, height, depth], which opens when clicked
-  { x: -33.6, z: -3.3, panel: 'career', item: 'edu', label: 'Open my degree', on: [-33.6, -8, 9.2, 7.6, 7.4] },
-  { x: 22.4, z: -10, panel: 'career', item: 'kindred', label: 'Open Kindred AI', on: [22.4, -13.4, 4.4, 5.5, 4.4] },
-  { x: 41.5, z: -3.4, panel: 'career', item: 'datadog', label: 'Open Datadog', on: [41.5, -8, 5.2, 14, 5.2] }];
-for (const d of doors) { const [x, z, w, h, l] = d.on; d.boxes = [new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - l / 2), new THREE.Vector3(x + w / 2, h, z + l / 2)), new THREE.Box3(new THREE.Vector3(d.x - 1, 0, d.z - 1), new THREE.Vector3(d.x + 1, 0.2, d.z + 1))]; }
-{
-  for (const d of doors) { const r = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.86, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#d8412f', transparent: true })); r.position.set(d.x, 0.09, d.z); scene.add(bud(r)); d.ring = r; }
-}
-
 /* ---------- leaves, snow and petals ---------- */
 const NP = 260, fp = new Float32Array(NP * 3), fc = new Float32Array(NP * 3), fr = Array.from({ length: NP }, () => random());
 for (let i = 0; i < NP; i++) { fp[i * 3] = random() * 44; fp[i * 3 + 1] = random() * 14; fp[i * 3 + 2] = random() * 34; }
@@ -705,40 +682,28 @@ const me = { x: LINE[0][0], z: LINE[0][1], dir: PI / 2, v: 0, phase: 0, s: 0 };
 let goal = 0, push = 0, drag = null, tour = false; // tour: walking to a named stop, at a steadier pace
 const keys = new Set(), KEY = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const scrub = $('#scrub'), cv = $('#world');
-const dialogOpen = () => !!document.querySelector('dialog[open]');
 const go = (s, t = false) => { goal = clamp(s, 0, END); tour = t; };
-function stop() { keys.clear(); goal = me.s; push = 0; drag = null; }
-addEventListener('wheel', (e) => { if (dialogOpen() || e.ctrlKey) return; e.preventDefault(); const d = abs(e.deltaX) > abs(e.deltaY) ? e.deltaX : e.deltaY; push = 0; go((tour ? me.s : goal) + clamp(d * (e.deltaMode ? 30 : 1), -240, 240) * 0.022); }, { passive: false });
-const ray = new THREE.Raycaster();
-const doorAt = (e) => { // the open door or building under the pointer, once it has been drawn
-  if (me.s > LEN + 0.5) return null; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
-  return doors.find((d) => drawnAt(d.x) > 0.4 && d.boxes.some((b) => ray.ray.intersectsBox(b))) || null;
-};
-let press = null; // where a click or tap began
-cv.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: e.timeStamp }; cv.setPointerCapture(e.pointerId); cv.focus({ preventScroll: true }); push = 0; go(me.s); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 }; });
+addEventListener('wheel', (e) => { if (e.ctrlKey) return; e.preventDefault(); const d = abs(e.deltaX) > abs(e.deltaY) ? e.deltaX : e.deltaY; push = 0; go((tour ? me.s : goal) + clamp(d * (e.deltaMode ? 30 : 1), -240, 240) * 0.022); }, { passive: false });
+cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); cv.focus({ preventScroll: true }); push = 0; go(me.s); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 }; });
 cv.addEventListener('pointermove', (e) => {
-  if (press && hypot(e.clientX - press.x, e.clientY - press.y) > 8) press = null;
-  if (!drag) { cv.style.cursor = doorAt(e) ? 'pointer' : ''; return; } const dx = drag.x - e.clientX, dy = drag.y - e.clientY, d = (abs(dx) > abs(dy) ? dx : dy) * 0.045, dt = max(1, e.timeStamp - drag.t) / 1000;
+  if (!drag) return; const dx = drag.x - e.clientX, dy = drag.y - e.clientY, d = (abs(dx) > abs(dy) ? dx : dy) * 0.045, dt = max(1, e.timeStamp - drag.t) / 1000;
   go(goal + d); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: drag.v * 0.6 + d / dt * 0.4 };
 });
-cv.addEventListener('pointerup', (e) => { const d = press && e.button === 0 && e.timeStamp - press.t < 600 && doorAt(e); press = null; if (d) { drag = null; openPanel(d.panel, d.item); } });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (drag && e.timeStamp - drag.t < 80) push = clamp(drag.v, -45, 45); drag = null; });
 addEventListener('keydown', (e) => {
-  if (dialogOpen() || e.metaKey || e.ctrlKey || e.altKey || e.target === scrub) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target === scrub) return;
   if (KEY[e.code]) { e.preventDefault(); if (tour) go(me.s); keys.add(e.code); }
   else if (e.code === 'Home' || e.code === 'End') { e.preventDefault(); go(e.code === 'End' ? END : 0, true); }
-  else if ((e.code === 'Enter' || e.code === 'Space') && door && !(document.activeElement instanceof HTMLButtonElement)) { e.preventDefault(); openPanel(door.panel, door.item); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 scrub.max = END; scrub.oninput = () => { push = 0; go(+scrub.value); };
 const places = [['Waterloo', whereX(-50.4)], ['Toronto', whereX(2)], ['New York', whereX(41.5)], ['Space', END]]; // a tick for each on the bar
 for (const [, s] of places) { const t = document.createElement('i'); t.style.left = s / END * 100 + '%'; $('.line').append(t); }
-$('#enter').onclick = () => door && openPanel(door.panel, door.item);
 Object.values(pals).sort((a, b) => a.f.x - b.f.x).forEach((p, i) => { p.meet = whereX(p.f.x); p.order = i + 1; });
 
 /* ---------- every frame ---------- */
-let door = null, capKey = '', capUntil = 0, snap = true, clock = 0;
+let capKey = '', capUntil = 0, snap = true, clock = 0;
 const look = new THREE.Vector3(), view = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3(), tmp = new THREE.Vector3();
 // notes write themselves
 const note = { full: '', n: 0 };
@@ -791,8 +756,6 @@ function step(dt) {
     if (boat) { g.position.z = 0; g.rotation.z = sin(clock * 1.4) * 0.04; }
   }
   // what is nearby
-  const walking = me.s <= LEN + 0.5;
-  door = (walking && doors.find((d) => abs(d.x - me.x) < 2.6 && drawnAt(d.x) > 0.4)) || null;
   if (u > 0.1) capUntil = 0;
   const text = wide > 0.25 && u < 0.37 ? 'From a blank page to all of this.' : ''; say(text, text);
 
@@ -820,7 +783,6 @@ function step(dt) {
 
   if (document.activeElement !== scrub || !drag) scrub.value = me.s; { const p = places.findLast(([, s]) => me.s > s - 14) || places[0]; if (scrub.ariaValueText !== p[0]) scrub.ariaValueText = p[0]; }
   writeNote(dt);
-  const btn = $('#enter'); btn.hidden = !door || dialogOpen(); if (door && btn.textContent !== door.label) btn.textContent = door.label; // for screen readers; everyone else clicks the building
 }
 const tmpC = new THREE.Color(), hidden = new Uint8Array(NP), shown = new Float32Array(NP * 3); fg.setAttribute('position', new THREE.BufferAttribute(shown, 3));
 
