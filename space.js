@@ -40,18 +40,30 @@ export default function makeSpace({ scene, part, pen, light, night, soft }) {
 
   /* ---------- far away: stars, a ringed planet, a small blue one, and now and then a comet ---------- */
   const sky = new THREE.Group(); scene.add(sky); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, px = min(devicePixelRatio, 2);
-  const field = (n, o) => { const p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = -PI / 2 + (rnd() - 0.5) * 2.4, e = (rnd() - 0.5) * 1.5; p.set([cos(a) * cos(e) * 260, sin(e) * 260, sin(a) * cos(e) * 260], i * 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const q = new THREE.Points(g, new THREE.PointsMaterial(light({ sizeAttenuation: false, fog: false, ...o }))); q.frustumCulled = false; sky.add(q); return q; };
-  const cross = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 4 : 31; x.lineTo(32 + cos(a) * r, 32 + sin(a) * r); } x.fill(); return new THREE.CanvasTexture(c); })();
-  const stars = [field(520, { color: '#cfd6f5', size: 3 * px }), field(170, { color: '#fff2d6', size: 5 * px }), field(38, { color: new THREE.Color(1.6, 1.5, 1.3), size: 16 * px, map: cross })];
+  // mostly faint pinpricks, a few brighter ones, and a denser haze of them across the sky like the Milky Way
+  const star = (() => { // a hard bright point in a faint glow
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [at, a] of [[0, 1], [0.16, 1], [0.3, 0.32], [0.55, 0.08], [1, 0]]) f.addColorStop(at, `rgba(255,255,255,${a})`);
+    g.fillStyle = f; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  })();
+  const tones = ['#ffffff', '#cdd9ff', '#fff1dc', '#ffdcc0', '#e6ecff'].map((c) => new THREE.Color(c));
+  const field = (n, size, low, high, band) => {
+    const p = [], q = []; for (let i = 0; i < n; i++) {
+      const u = (rnd() - 0.5) * 2.6, v = band ? u * 0.42 + 0.1 + (rnd() + rnd() + rnd() - 1.5) * 0.2 : (rnd() - 0.5) * 1.6, a = u - PI / 2, k = low + (high - low) * rnd() ** 4, c = tones[floor(rnd() * 5)];
+      p.push(cos(a) * cos(v) * 260, sin(v) * 260, sin(a) * cos(v) * 260); q.push(c.r * k, c.g * k, c.b * k);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial(light({ map: star, vertexColors: true, sizeAttenuation: false, fog: false, size: size * px }))); m.frustumCulled = false; sky.add(m); return m;
+  };
+  const stars = [field(1500, 2.2, 0.15, 1.6), field(320, 3.2, 0.3, 2.2), field(40, 5.5, 1.2, 3.5), field(2600, 1.8, 0.1, 0.8, true)];
   const painted = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return pen(new THREE.MeshLambertMaterial({ map: t, fog: false })); };
   const ringed = new THREE.Group(), blue = new THREE.Group(); scene.add(ringed, blue);
   ringed.add(new THREE.Mesh(new THREE.SphereGeometry(9, 64, 40), painted(256, 256, (x) => { let y = 0; const cs = ['#e9c9a0', '#dba982', '#f0dcb8', '#cf8f78', '#ecd0a4', '#d99b84', '#f3e3c4']; for (let i = 0; y < 256; i++) { const h = 10 + rnd() * 26; x.fillStyle = cs[i % 7]; x.fillRect(0, y, 256, h + 1); y += h; } })));
   for (const [a, b, c] of [[11.6, 13.4, '#e6d2ad'], [13.8, 16.6, '#c9a78c']]) { const r = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), pen(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, fog: false, emissive: c, emissiveIntensity: 0.18 }))); r.rotation.x = PI / 2; ringed.add(r); } ringed.rotation.set(0.42, 0, -0.32);
   blue.add(new THREE.Mesh(new THREE.SphereGeometry(5, 48, 32), painted(512, 256, (x) => { x.fillStyle = '#5fa3c4'; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 26; i++) { const u = rnd() * 512, v = 50 + rnd() * 150; x.fillStyle = i % 3 ? '#8dbb72' : '#d9c890'; for (let k = 0; k < 7; k++) { x.beginPath(); x.ellipse(u + (rnd() - 0.5) * 50, v + (rnd() - 0.5) * 34, 8 + rnd() * 18, 6 + rnd() * 13, rnd() * 3, 0, 7); x.fill(); } } x.fillStyle = '#f7f7f2'; x.fillRect(0, 0, 512, 20); x.fillRect(0, 240, 512, 16); }))); blue.rotation.z = 0.35;
   const comets = Array.from({ length: 3 }, (_, i) => { // a bright head and a tail that thins away
-    const g = new THREE.Group(), L = 15 + i * 4, tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.24, 0, 0, -0.24, 0, -L, 0, 0], 3)); tail.setAttribute('color', new THREE.Float32BufferAttribute([0.8, 0.85, 1, 0.8, 0.85, 1, 0, 0, 0], 3));
-    const m = new THREE.Mesh(tail, new THREE.MeshBasicMaterial(light({ map: null, vertexColors: true, color: new THREE.Color(2.2, 2.2, 2.2), side: THREE.DoubleSide, fog: false }))), head = new THREE.Sprite(new THREE.SpriteMaterial(light({ map: soft, color: new THREE.Color(4, 4, 4), fog: false }))); head.scale.setScalar(1.5); g.add(m, head); scene.add(g); return { g, m, head, every: 7 + i * 4.5, phase: 3 + i * 2.7 };
+    const g = new THREE.Group(), L = 15 + i * 4, tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.11, 0, 0, -0.11, 0, -L, 0, 0], 3)); tail.setAttribute('color', new THREE.Float32BufferAttribute([0.8, 0.85, 1, 0.8, 0.85, 1, 0, 0, 0], 3));
+    const m = new THREE.Mesh(tail, new THREE.MeshBasicMaterial(light({ map: null, vertexColors: true, color: new THREE.Color(2.2, 2.2, 2.2), side: THREE.DoubleSide, fog: false }))), head = new THREE.Sprite(new THREE.SpriteMaterial(light({ map: soft, color: new THREE.Color(4, 4, 4), fog: false }))); head.scale.setScalar(0.9); g.add(m, head); scene.add(g); return { g, m, head, every: 7 + i * 4.5, phase: 3 + i * 2.7 };
   });
 
   const seat = new THREE.Vector3(0, 3.12, 0.12), yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.38), from = new THREE.Vector3();
@@ -64,7 +76,7 @@ export default function makeSpace({ scene, part, pen, light, night, soft }) {
       ship.updateMatrixWorld(); smoke(u, t);
       const dark = smooth(0.5, 0.74, u); sky.visible = dark > 0; sky.position.copy(eye); stars.forEach((s, i) => { s.material.opacity = dark * (calm ? 0.9 : 0.82 + sin(t * (0.9 + i * 0.6)) * 0.14); });
       const far = u > 0.6, z = PAD.z - 95; ringed.visible = blue.visible = far; ringed.position.set(PAD.x + (tall ? 10 : 42), HIGH + (tall ? 21 : 24), z); blue.position.set(PAD.x - (tall ? 11 : 24), HIGH - (tall ? 21 : 21), z);
-      if (!calm) { ringed.children[0].rotation.y = t * 0.05; blue.children[0].rotation.y = t * 0.08; } ringed.scale.setScalar(tall ? 0.6 : 1); blue.scale.setScalar(tall ? 0.7 : 1);
+      if (!calm) { ringed.children[0].rotation.y = t * 0.05; blue.children[0].rotation.y = t * 0.08; } ringed.scale.setScalar(tall ? 0.3 : 0.42); blue.scale.setScalar(tall ? 0.36 : 0.44);
       for (const c of comets) {
         const n = floor((t + c.phase) / c.every), s = ((t + c.phase) % c.every) / 2.6, h = (k) => { const q = sin(n * 12.9 + k * 78.2 + c.every) * 43758.5; return q - floor(q); }; c.g.visible = far && !calm && s < 1; if (!c.g.visible) continue;
         const dir = h(1) < 0.5 ? -1 : 1, a = -(0.22 + h(2) * 0.4), w = tall ? 34 : 74, x = (s * 2 - 1) * w * dir, y = (tall ? 14 : 8) + h(3) * 22 + (s - 0.5) * 2 * w * Math.tan(a) * 0.7;

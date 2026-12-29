@@ -661,7 +661,7 @@ function setNight(t) {
   between(sun.color, '#ffe7c2', '#93a8ff', t); sun.color.lerp(col.set('#fff0da'), out); sun.intensity = 2.3 - 1.65 * t + 2.4 * out; deepSea.color.copy(dayLand[0]).lerp(dayLand[1], t);
   for (const m of painted) m.color.setScalar(1 - 0.35 * t);
   mat('#3d5563').emissive.set('#ffb85c').multiplyScalar(t); mat('#ffffff').emissive.set('#ffffff').multiplyScalar(t * 0.05);
-  poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w; moonM.opacity = craterM.opacity = t * w; moon.visible = t * w > 0 && out < 0.3; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t * (1 - out);
+  poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w * (1 - out); moonM.opacity = craterM.opacity = t * w; moon.visible = t * w > 0 && out < 0.3; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t * (1 - out);
   cloudM.color.setScalar(1 - 0.6 * t); cloudM.emissiveIntensity = 0.55 * (1 - t);
 }
 const theme = () => { const c = document.documentElement, mode = nightTo || dusk.value > 0.45 ? 'night' : 'day', out = dusk.value > 0.45; if (c.dataset.mode !== mode) c.dataset.mode = mode; if (c.classList.contains('space') !== out) c.classList.toggle('space', out); }; // space is always dark
@@ -722,8 +722,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 scrub.max = END; scrub.oninput = () => { push = 0; go(+scrub.value); };
-const cities = { waterloo: whereX(-50.4), toronto: whereX(2), nyc: whereX(41.5), space: END };
-for (const b of document.querySelectorAll('[data-go]')) { const s = cities[b.dataset.go]; b.style.left = s / END * 100 + '%'; b.onclick = () => { push = 0; go(s, true); b.blur(); }; }
+const places = [['Waterloo', whereX(-50.4)], ['Toronto', whereX(2)], ['New York', whereX(41.5)], ['Space', END]]; // a tick for each on the bar
+for (const [, s] of places) { const t = document.createElement('i'); t.style.left = s / END * 100 + '%'; $('.line').append(t); }
 $('#enter').onclick = () => door && openPanel(door.panel, door.item);
 Object.values(pals).sort((a, b) => a.f.x - b.f.x).forEach((p, i) => { p.meet = whereX(p.f.x); p.order = i + 1; });
 
@@ -808,7 +808,7 @@ function step(dt) {
   for (let i = 0; i < NP; i++) shown[i * 3] = fp[i * 3], shown[i * 3 + 1] = hidden[i] ? -50 : fp[i * 3 + 1], shown[i * 3 + 2] = fp[i * 3 + 2];
   fg.attributes.position.needsUpdate = fg.attributes.color.needsUpdate = true;
 
-  if (document.activeElement !== scrub || !drag) scrub.value = me.s; scrub.style.setProperty('--at', me.s / END * 100 + '%');
+  if (document.activeElement !== scrub || !drag) scrub.value = me.s; scrub.style.setProperty('--at', me.s / END * 100 + '%'); { const p = places.findLast(([, s]) => me.s > s - 14) || places[0]; if (scrub.ariaValueText !== p[0]) scrub.ariaValueText = p[0]; }
   writeNote(dt);
   const btn = $('#enter'); btn.hidden = !door || dialogOpen();
   if (door) { btn.textContent = door.label; tmp.set(me.x, 0, me.z).project(camera); const bw = btn.offsetWidth; btn.style.transform = `translate(${clamp((tmp.x + 1) / 2 * innerWidth - bw / 2, 16, innerWidth - bw - 16)}px,${(1 - tmp.y) / 2 * innerHeight + 18}px)`; }
