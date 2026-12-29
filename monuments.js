@@ -150,15 +150,13 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const [y, r, h] of [[y1 + 0.5, 0.07, 1.5], [y1 + 2, 0.045, 1.3], [y1 + 3.3, 0.02, 0.8]]) { box('#b7c1c5', 0, y, 0, r * 2, h, r * 2); ring(0, y + h, 0, r * 2.2, 0.5, 10); } for (const s of [-1, 1]) stroke([[s * 0.5, y1 + 0.5, 0], [0, y1 + 1.8, 0]], 0.45);
   }
 
-  function brooklynBridge(deckY, cableY) { // cables, suspenders and the diagonal stays that make its web
-    for (const z of [1.3, 4.7]) {
-      for (const [a, b] of [[57, 62], [62, 70], [70, 75]]) for (const o of [-0.06, 0.06]) stroke(Array.from({ length: 21 }, (_, i) => { const x = a + (b - a) * i / 20; return [x, cableY(x) + o, z]; }), 1.1);
-      for (let x = 57.7; x < 74.6; x += 0.33) { const y = cableY(x), d = deckY(x); if (y > d + 0.25) stroke([[x, y, z], [x, d, z]], 0.5); }
-      for (const t of [62, 70]) for (const s of [-1, 1]) for (let i = 1; i < 11; i++) { const x = t + s * (0.5 + i * 0.32); if (deckY(x) < cableY(x)) stroke([[t + s * 0.5, 6.9, z], [x, deckY(x) + 0.05, z]], 0.42); }
-      for (const h of [0.3, 0.5]) stroke(Array.from({ length: 34 }, (_, i) => { const x = 57.7 + i * 0.5; return [x, deckY(x) + h, z]; }), 0.7);
-    }
-    for (const x of [62, 70]) for (let i = 0; i < 26; i++) { const y = -1 + i * 0.29, n = 3; for (const s of [-1, 1]) { stroke([[x - 0.55, y, 3 + s * 2.42], [x + 0.55, y, 3 + s * 2.42]], 0.4); } // courses of stone
-      for (const s of [-1, 1]) if (rnd() < 0.8) { const a = y > 4.6 ? -2.3 : 1.85, b = y > 5.9 ? 2.3 : y > 4.6 ? -1.7 : 2.4; stroke([[x + s * 0.58, y, 3 + a], [x + s * 0.58, y, 3 + b]], 0.4); } }
+  function launchPad(x, z) { // a round pad at the water's edge, with a red gantry beside the rocket
+    at(x, z); block(x, z, 7, 5.6); cyl('#e4e1d8', 0, 0, 0, 2.9, 3.05, 0.14, 48); for (const [r, w] of [[3.05, 0.8], [2.9, 0.9], [2.45, 0.5], [2.36, 0.5]]) ring(0, r > 3 ? 0.02 : 0.15, 0, r, w, 56);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; stroke([[cos(a) * 2.45, 0.15, sin(a) * 2.45], [cos(a + 0.1) * 2.88, 0.15, sin(a + 0.1) * 2.88]], 0.6); }
+    const X = 2.75, Z = -1.1, H = 7.4, s = 0.42, red = '#d8564a'; for (const a of [-s, s]) for (const b of [-s, s]) box(red, X + a, 0, Z + b, 0.09, H, 0.09);
+    for (let i = 0; i < 9; i++) { const y = i * H / 9, t = y + H / 9; for (const b of [-s, s]) { stroke([[X - s, y, Z + b], [X + s, t, Z + b]], 0.7); stroke([[X + s, y, Z + b], [X - s, t, Z + b]], 0.7); stroke([[X - s, t, Z + b], [X + s, t, Z + b]], 0.7); } for (const a of [-s, s]) { stroke([[X + a, y, Z - s], [X + a, t, Z + s]], 0.55); stroke([[X + a, t, Z - s], [X + a, t, Z + s]], 0.6); } }
+    box(red, X, H, Z, 1.15, 0.12, 1.15); box('#aab2b5', X, H, Z, 0.05, 1.1, 0.05); glowing(2, () => add(new THREE.IcosahedronGeometry(0.1, 1), '#ff6a55', X, H + 1.15, Z)); // the lamp on top
+    box(red, X - 1.05, 2.95, Z + 0.2, 1.3, 0.1, 0.4); for (let i = 0; i < 5; i++) stroke([[X - 1.65 + i * 0.28, 3.05, Z + 0.4], [X - 1.65 + i * 0.28, 3.35, Z + 0.4]], 0.45); stroke([[X - 1.65, 3.35, Z + 0.4], [X - 0.4, 3.35, Z + 0.4]], 0.6);
   }
 
   function cnTower(x, z) { // three tapering legs around a hexagonal core
@@ -255,5 +253,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
     box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
   }
-  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, brooklynBridge, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, footbridge, rezOne, crisp };
+  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, footbridge, rezOne, crisp };
 }

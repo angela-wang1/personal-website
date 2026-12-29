@@ -1,8 +1,9 @@
 # angelawang.ca
 
-A 3D walk through Waterloo, Toronto and New York along one path. Scroll, swipe or drag the bar to move; the picture starts blank, and each building is drawn line by line and then coloured as you reach it. Plain HTML, CSS and JavaScript, no build step.
+A 3D walk through Waterloo, Toronto and New York along one path. Scroll, swipe or drag the bar to move; the picture starts blank, and each building is drawn line by line and then coloured as you reach it. At the end the cat climbs into a rocket and the drawing gives way to space. Plain HTML, CSS and JavaScript, no build step.
 
 - `index.html`: the header and the career panel
+- `space.js`: the launch at the end of the walk, and the space scene
 - `friends.js`: the animals that join the walk
 - `monuments.js`: the landmarks (Empire State, Chrysler, New York Times Building, CN Tower, Rogers Centre, City Hall, Times Square, Engineering 7 and more), built from their real proportions
 - `city.js`: footprints and heights of the real buildings around them, made by `tools/city.py`
