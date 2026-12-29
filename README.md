@@ -2,6 +2,8 @@
 
 A 3D walk through Waterloo, Toronto and New York along one path. Scroll, swipe or drag the bar to move; the picture starts blank, and each building is drawn line by line and then coloured as you reach it. At the end the cat climbs into a rocket and the drawing gives way to space. Plain HTML, CSS and JavaScript, no build step.
 
+A password screen keeps casual visitors out while the site is unfinished, and each browser remembers it once entered. It is not real security: the files here are public. To open the site to everyone, remove the `gate` form and `class="locked"` from `index.html`, call `start()` in their place, and take out the `noindex` tag.
+
 - `index.html`: the header and the career panel
 - `space.js`: the launch at the end of the walk, and the space scene
 - `friends.js`: the animals that join the walk

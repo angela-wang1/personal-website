@@ -502,9 +502,9 @@ let deepSea;
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
   const land = new THREE.Mesh(g, pen(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ground')); land.receiveShadow = true;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 800).rotateX(-PI / 2), pen(new THREE.MeshLambertMaterial({ color: '#93d3df', transparent: true, opacity: 0.72 }), 'ground'));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 660).rotateX(-PI / 2), pen(new THREE.MeshLambertMaterial({ color: '#93d3df', transparent: true, opacity: 0.72 }), 'ground'));
   sea.position.y = -0.42; sea.receiveShadow = true;
-  const deep = new THREE.Mesh(new THREE.PlaneGeometry(1000, 800).rotateX(-PI / 2), pen(new THREE.MeshBasicMaterial({ color: '#7bbccc' }), 'ground')); deep.position.y = -2.25;
+  const deep = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1100).rotateX(-PI / 2), pen(new THREE.MeshBasicMaterial({ color: '#7bbccc' }), 'ground')); deep.position.y = -2.25; // reaches further than the surface, so bare sky never shows through undrawn water
   scene.add(land, sea, deep); deepSea = deep.material;
 }
 
@@ -831,10 +831,11 @@ const lens = new THREE.ShaderMaterial({
       ivec2 X = ivec2(1, 0), Y = ivec2(0, 1); float c = iz(p), l = iz(p - X), r = iz(p + X), a = iz(p + Y), b = iz(p - Y), z = 1. / c, close = smoothstep(75., 28., z);
       float e = smoothstep(mix(2.4, 1., close), mix(6., 3., close), max(abs(l + r - 2. * c), abs(a + b - 2. * c)) * z * res.y / .65); if (e <= 0.) return 0.;
       ivec2 q = p; float n = c; if (l > n) { n = l; q = p - X; } if (r > n) { n = r; q = p + X; } if (a > n) { n = a; q = p + Y; } if (b > n) { n = b; q = p - Y; }
+      if (texelFetch(d, on(q), 0).x > .9997) return 0.; // open sky has no outline
       return e * texelFetch(t, on(q), 0).a * mix(1., .5, smoothstep(50., 150., 1. / n));
     }
     void main(){
-      ivec2 p = ivec2(gl_FragCoord.xy); bool air = texelFetch(d, p, 0).x > .99999; vec3 s = ink(texture2D(t, u).rgb), blank = vec3(1. - night);
+      ivec2 p = ivec2(gl_FragCoord.xy); bool air = texelFetch(d, p, 0).x > .9997; vec3 s = ink(texture2D(t, u).rgb), blank = vec3(1. - night);
       vec2 q = gl_FragCoord.xy * 900. / res.y; float grain = texture2D(dust, q / 128. * .6).r * .5 + texture2D(dust, q / 128. * .23).r * .5;
       vec3 paper = mix(vec3(.976, .968, .945), mix(vec3(.105, .118, .235), vec3(.031, .035, .086), beyond), night) - (grain - .5) * .016;
       if (air) s = mix(blank, s, smoothstep(0., .7, sky * 1.75 - u.x) * mix(.55, .8, night));
