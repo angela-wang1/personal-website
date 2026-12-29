@@ -16,7 +16,7 @@ button:focus-visible,a:focus-visible,#scrub:focus-visible{outline:2px solid var(
 body::before,body::after{content:"";position:fixed;z-index:1;pointer-events:none}
 body::before{left:0;top:0;width:min(980px,100vw);height:330px;background:radial-gradient(75% 100% at 22% 0,var(--paper) 40%,var(--none))}
 body::after{left:0;right:0;bottom:0;height:120px;background:linear-gradient(var(--none),var(--paper) 70%)}
-header,#mode,#caption,#enter,nav{z-index:2}
+header,#mode,#caption,nav{z-index:2}
 
 header{position:fixed;left:var(--edge);top:clamp(14px,2.6vw,34px)}
 .name{display:block;width:clamp(230px,38vw,528px);margin-left:-14px;overflow:visible}
@@ -52,23 +52,23 @@ html:not(.loading) :is(#mode,nav){animation:show .7s 2.2s both}
 .sun,[data-mode=night] .moon{display:none}[data-mode=night] .sun{display:block}
 #caption{position:fixed;right:var(--edge);top:clamp(80px,9vw,112px);width:min(290px,70vw);margin:0;font-style:italic;font-size:20px;line-height:1.35;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper),0 0 14px var(--paper)}
 #caption.on{opacity:1}#caption i{opacity:0}
-#spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#spoken,#enter{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #beyond{position:fixed;z-index:2;left:var(--edge);top:50%;translate:0 -50%;width:min(430px,38vw);visibility:hidden;opacity:0;transition:opacity .4s,visibility 0s .4s}
 #beyond.on{visibility:visible;opacity:1;transition:none}#beyond.on>*{animation:wipe 1.2s steps(30) both}#beyond.on p{animation-delay:.9s;animation-duration:1.8s}#beyond.on .out{animation-delay:2.2s;animation-duration:.8s}#beyond .out{font-style:normal;color:var(--ink)}
 #beyond h2{font-size:clamp(34px,4.2vw,58px)}#beyond p{margin:16px 0 0;font-style:italic;font-size:clamp(18px,1.6vw,22px);color:var(--soft)}
 #mode{transition:opacity .4s,visibility .4s}.space #mode{opacity:0!important;visibility:hidden}
-#enter{position:fixed;left:0;top:0;background:var(--paper);border:1.4px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:0 20px 2px;white-space:nowrap}
-#enter:hover{color:var(--red);border-color:currentColor}
 
 nav{position:fixed;left:50%;bottom:clamp(6px,1.8vh,18px);translate:-50% 0;width:min(560px,calc(100vw - 60px))}
 .line{position:relative;height:40px}
-.line i{position:absolute;top:7px;width:1.2px;height:11px;margin-left:-.6px;background:var(--ink)}
-#scrub{appearance:none;position:absolute;left:-10px;width:calc(100% + 20px);top:-5px;height:36px;margin:0;background:none;cursor:grab;touch-action:none;z-index:1}
+.line::before,.line i{content:"";position:absolute;background:var(--ink);opacity:.4}
+.line::before{left:0;right:0;top:12px;height:1px}
+.line i{top:10px;width:1px;height:5px}
+#scrub{appearance:none;position:absolute;left:-4px;width:calc(100% + 8px);top:-6px;height:36px;margin:0;background:none;cursor:grab;touch-action:none;z-index:1}
 #scrub:active{cursor:grabbing}
-#scrub::-webkit-slider-runnable-track{height:2.4px;background:linear-gradient(var(--red) 0 0) 0/var(--at) 100% no-repeat,linear-gradient(var(--ink) 0 0) 0 50%/100% 1.2px no-repeat}
-#scrub::-moz-range-track{height:2.4px;background:linear-gradient(var(--red) 0 0) 0/var(--at) 100% no-repeat,linear-gradient(var(--ink) 0 0) 0 50%/100% 1.2px no-repeat}
-#scrub::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-9px;border-radius:50%;background:var(--red);border:3px solid var(--paper)}
-#scrub::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--red);border:3px solid var(--paper)}
+#scrub::-webkit-slider-runnable-track{height:36px}
+#scrub::-moz-range-track{height:36px}
+#scrub::-webkit-slider-thumb{appearance:none;width:8px;height:8px;margin-top:14.5px;border-radius:50%;background:var(--red)}
+#scrub::-moz-range-thumb{width:8px;height:8px;border:0;border-radius:50%;background:var(--red)}
 
 dialog{border:1.4px solid var(--ink);color:var(--ink);background:var(--paper);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:auto;padding:34px clamp(22px,5vw,42px);border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
 .credit{margin-top:18px;font-size:13px;opacity:.65}

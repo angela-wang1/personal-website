@@ -63,7 +63,7 @@
 </form>
 <script>gate(document.getElementById('gate'))</script>
 
-<canvas id="world" tabindex="0" aria-label="3D walk through Waterloo, Toronto and New York. Scroll, swipe or use the arrow keys to move along the path. The picture fills in as you go."></canvas>
+<canvas id="world" tabindex="0" aria-label="3D walk through Waterloo, Toronto and New York. Scroll, swipe or use the arrow keys to move along the path. The picture fills in as you go. At a landmark with a red ring, press Enter or click the building for career details."></canvas>
 
 <header>
   <h1><svg class="name" viewBox="-14 -74 528 98" role="img" aria-label="Angela Wang">
@@ -81,7 +81,7 @@
 
 <p id="caption" aria-hidden="true"></p>
 <p id="spoken" role="status"></p>
-<button id="enter" hidden></button>
+<button id="enter" tabindex="-1" hidden></button>
 
 <section id="beyond" aria-labelledby="beyond-h">
   <h2 id="beyond-h">Next destination</h2>
