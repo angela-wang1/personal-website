@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import { landmarks, friends as friendInfo } from './landmarks.js';
+import friendInfo from './friends.js';
 import city from './city.js';
 import monuments from './monuments.js';
 
@@ -95,13 +95,9 @@ await new GLTFLoader().loadAsync('./models/scenery.glb').then((m) => m.scene.tra
 const CELLS = 640, WEST = -200, SPAN = 440, DRAW = 2.8; // progress of the drawing in thin slices from west to east; seconds to draw one
 const done = new Float32Array(CELLS), prog = new THREE.DataTexture(done, CELLS, 1, THREE.RedFormat, THREE.FloatType); prog.needsUpdate = true;
 const drawnAt = (x) => done[clamp(floor((x - WEST) * CELLS / SPAN), 0, CELLS - 1)];
-let reached = -1e3, clearing = false; const wash = { value: 0 }, night = { value: 0 }, res = { value: new THREE.Vector2(1, 1) }; // how far east the pen has started, how much sky is coloured, 0 day to 1 night
+let reached = -1e3; const wash = { value: 0 }, night = { value: 0 }, res = { value: new THREE.Vector2(1, 1) }; // how far east the pen has started, how much sky is coloured, 0 day to 1 night
 function sketchOn(dt) { // once something has started it draws itself to the end, and stays on the page
   let moved = false;
-  if (clearing) { // start again: everything is rubbed out, line by line
-    for (let i = 0; i < CELLS; i++) done[i] = calm ? 0 : max(0, done[i] - dt / 1.4); wash.value = max(0, wash.value - dt); prog.needsUpdate = true;
-    if (done.every((d) => !d)) { clearing = false; reached = -1e3; wash.value = 0; } return;
-  }
   for (let i = 0; i < CELLS; i++) if (done[i] < 1 && WEST + i * SPAN / CELLS < reached) { done[i] = calm ? 1 : min(1, done[i] + dt / DRAW); moved = true; }
   if (moved) prog.needsUpdate = true;
 }
@@ -336,7 +332,7 @@ const roadDist = (x, z) => {
       for (let i = 0, y = square ? 0.9 : 1.2 + rnd() * 1.4; i < (square ? 5 : 1); i++) { const h = square ? 0.62 : 0.7 + rnd() * 0.7, wide = min(w * 0.72, square ? 2 : 1.7); if (y + h > H - 0.2) break; box(ads[floor(rnd() * ads.length)], (x0 + x1) / 2, y, z1 + 0.04, wide, h, 0.07); stroke([[(x0 + x1) / 2 - wide * 0.32, y + h * 0.4, z1 + 0.09], [(x0 + x1) / 2 + wide * 0.3, y + h * 0.4, z1 + 0.09]], 0.6); y += h + 0.1; }
     });
   }
-  build.empireState(52.8, -7.4); build.timesBuilding(41.5, -8); build.flatiron(58, -6); build.chrysler(47.6, -12.6); build.oneWorldTrade(59.4, -13.6);
+  build.empireState(52.8, -7.4); build.timesBuilding(41.5, -8); build.flatiron(58, -6); build.chrysler(48.6, -13.4); build.timesSquare(47.5, -7.4); build.oneWorldTrade(59.4, -13.6);
   // shops with flats above, and stoops
   const row = (x, z, c, awn, h = 3.7) => {
     at(x, z); tower(c, 0, 0, 2.5, 2.6, h, { gx: 0.8, gy: 1.15, ww: 0.42, wh: 0.7 });
@@ -380,16 +376,17 @@ const roadDist = (x, z) => {
 /* ---------- Toronto, in winter ---------- */
 {
   // the towers north of Front Street, from the map: the CN Tower is the origin
-  for (const b of city.to) plain(b, 2 + b[1] * 0.05, -13.6 - 11 * b[2] / (b[2] + 420), 0.042, 0.036);
+  for (const b of city.to) if (abs(b[1] * 0.05 - 11.5) > 4.6) plain(b, 2 + b[1] * 0.05, -13.6 - 11 * b[2] / (b[2] + 420), 0.042, 0.036); // City Hall stands in the gap
+  build.cityHall(13.5, -16.4); build.nathanPhillipsSquare(13.5, -10.45);
   build.cnTower(2, -14.4); build.rogersCentre(-6.1, -14.2);
   // Roy Thomson Hall: a sloping glass drum, and the low convention centre and aquarium in front of it
-  at(8.3, -16.6); glowing(-1, () => {
+  at(6.9, -16.6); glowing(-1, () => {
     cyl('#f3efe6', 0, 0, 0, 2.7, 2.7, 0.5, 36); cyl('#f3efe6', 0, 0.5, 0, 1.55, 2.5, 2.3, 36); cyl('#f3efe6', 0, 2.8, 0, 1.45, 1.55, 0.2, 36);
     ring(0, 0.5, 0, 2.72, 0.9, 48); ring(0, 2.8, 0, 1.57, 0.9, 40); ring(0, 3, 0, 1.47, 0.8, 40);
     for (let i = 0; i < 32; i++) for (const k of [-1, 1]) { const a = i / 32 * PI * 2, b = a + k * 0.4; stroke(Array.from({ length: 6 }, (_, j) => { const u = j / 5, t = a + (b - a) * u, r = 2.52 - 0.95 * u; return [cos(t) * r, 0.5 + 2.3 * u, sin(t) * r]; }), 0.5); }
   });
-  block(8.3, -16.6, 5.4, 5.4);
-  at(6.3, -11.2); glowing(-1, () => { for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.62, 0.62, 2.6, 24, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2).rotateY(PI / 2), '#f3efe6', -1.5 + i * 1, 0.1, 0); box('#f3efe6', 0, 0, 0, 4.2, 0.35, 2.7); }); block(6.3, -11.2, 4.2, 2.8);
+  block(6.9, -16.6, 5.4, 5.4);
+  at(5.3, -11.4); glowing(-1, () => { for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.62, 0.62, 2.6, 24, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2).rotateY(PI / 2), '#f3efe6', -1.5 + i * 1, 0.1, 0); box('#f3efe6', 0, 0, 0, 4.2, 0.35, 2.7); }); block(5.3, -11.4, 4.2, 2.8);
   // bay-and-gable houses
   [['#c4473a', '#2c6e8a'], ['#e8a93b', '#7a2f4a'], ['#4f8f8b', '#d8412f']].forEach(([wall, door], i) => {
     at(-16.4 + i * 2.35, -13.4); box(wall, 0, 0, 0, 2.2, 3.1, 3); roof(wall, 0, 3.1, 0, 2.2, 1.6, 3);
@@ -400,7 +397,7 @@ const roadDist = (x, z) => {
   });
   // Kindred AI
   at(22.4, -13.4); tower('#c98a5e', 0, 0, 4.2, 4, 5.2, { gx: 1, gy: 1.25, ww: 0.76, wh: 0.8, glass: '#c8dfe8', chance: 0.4 }); box('#ffffff', 0, 5.2, 0, 4.4, 0.25, 4.2);
-  box('#33444f', 0, 0, 2.03, 4.2, 1.5, 0.1); plane('#ffe3a1', 0, 0.7, 2.1, 1.3, 1.3); box('#33444f', 0, 1.5, 2.15, 3.6, 0.85, 0.12);
+  box('#33444f', 0, 0, 2.03, 4.2, 1.5, 0.1); plane('#ffe3a1', 0, 0.7, 2.1, 1.3, 1.3); box('#33444f', 0, 1.5, 2.15, 4.2, 0.14, 0.4);
   // green bin
   at(19.6, -11.6); box('#3e8b4f', 0, 0, 0, 0.75, 0.95, 0.7); box('#2f6f3e', 0, 0.95, -0.1, 0.8, 0.1, 0.8); block(19.6, -11.6, 0.7, 0.7);
   // island lighthouse
@@ -555,9 +552,7 @@ const painted = [];
 const words = (t, x, z, h, c, y = 0.06) => { const m = lettering(t, 'italic 400 120px "Playfair Display"', c, h); m.rotation.x = -PI / 2; m.position.set(x, y, z); scene.add(bud(m)); painted.push(m.material); };
 words('New York', 50.6, 9, 3.4, '#b5533f'); words('Toronto', 1, -5.7, 2.5, '#3b6f8c'); words('Waterloo', -51.5, 6.6, 2.8, '#a8501f'); words('Brooklyn', 79, 7, 1.9, '#b5533f');
 words('Lake Ontario', -1.5, 6.6, 2.6, '#ffffff', -0.36); words('East River', 66, 10.4, 1.6, '#ffffff', -0.36);
-const face = (t, x, y, z, h, c) => { const m = lettering(t, '800 110px Overpass', c, h); m.position.set(x, y, z); scene.add(bud(m)); return m.material; };
-const signE7 = face('Engineering 7', -33.6, 7.27, -5.3, 0.66, '#17506b'); face('Rez-One', -21.8, 2.2, -5.42, 0.95, '#ffffff'); face('Kindred AI', 22.4, 1.93, -11.17, 0.8, '#ffffff');
-face('Datadog', 41.5, 1.88, -5.56, 0.66, '#5d4b90'); face('Canada | USA', 30.4, 1.72, -5.5, 0.46, '#173442');
+{ const m = lettering('Canada | USA', '800 110px Overpass', '#173442', 0.46); m.position.set(30.4, 1.72, -5.5); scene.add(bud(m)); } // the border sign
 
 /* ---------- things that move ---------- */
 const mats = {};
@@ -567,12 +562,12 @@ function part(g, geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 const B = (w, h, d) => (min(w, h, d) < 0.1 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 3, min(w, h, d) * 0.3)), S = (r) => new THREE.SphereGeometry(r, 28, 20), Y = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
 
-// the Toronto sign, standing letters
+// the Toronto sign, standing letters, and their reflection in the pool
 [...'TORONTO'].forEach((ch, i) => {
-  const c = ['#d8412f', '#e0812f', '#ffc62e', '#3e9b5f', '#2f8fc0', '#4a5fb5', '#8b5a9b'][i];
-  for (let k = 0; k < 5; k++) { const m = lettering(ch, '800 150px Overpass', k === 4 ? c : '#ffffff', 2.1); m.material.depthWrite = true; m.material.alphaTest = 0.5; m.position.set(9.6 + i * 1.32, 0.86, -10.7 + k * 0.07); m.castShadow = k === 4; scene.add(bud(m)); }
+  const x = 9.54 + i * 1.32;
+  for (let k = 0; k < 5; k++) { const m = lettering(ch, '800 150px Overpass', k === 4 ? '#2f6fd0' : '#ffffff', 2.1); m.material.depthWrite = true; m.material.alphaTest = 0.5; m.position.set(x, 0.86, -11.7 + k * 0.07); m.castShadow = k === 4; scene.add(bud(m)); }
+  const m = lettering(ch, '800 150px Overpass', '#2f6fd0', 1.5); m.material.opacity = 0.3; m.material.side = THREE.DoubleSide; m.rotation.x = PI / 2; m.position.set(x, 0.1, -10.45); scene.add(bud(m));
 });
-block(13.5, -10.6, 9, 0.4);
 
 // the walker: a very round calico cat, modelled in Blender (see tools/cat.py)
 const hero = new THREE.Group(), bones = {};
@@ -611,7 +606,7 @@ const wheels = (g, xs, zz) => { for (const x of xs) for (const s of [-1, 1]) par
 const taxi = (g) => { part(g, B(2.3, 0.5, 1.05), '#ffc21a', 0, 0.5, 0); part(g, B(1.25, 0.46, 0.92), '#3d5563', -0.1, 0.96, 0); part(g, B(1.15, 0.1, 0.9), '#ffc21a', -0.1, 1.22, 0); part(g, B(0.4, 0.18, 0.24), '#ffffff', -0.1, 1.36, 0); for (let i = 0; i < 6; i++) part(g, B(0.14, 0.12, 1.07), '#2b2f36', -0.9 + i * 0.34, 0.6, 0); wheels(g, [-0.7, 0.7], 0.5); };
 ride(taxi, 40, 3.55, 37.5, 56.5, 3.6); ride(taxi, 52, 2.45, 37.5, 56.5, 2.8);
 const tram = (c, low) => (g) => { part(g, B(5.2, 0.85, 1.2), c, 0, 0.65, 0); part(g, B(5.1, 0.62, 1.14), '#fbf3e2', 0, 1.36, 0); part(g, B(5.2, 0.16, 1.2), low, 0, 1.75, 0); for (let i = 0; i < 6; i++) part(g, B(0.62, 0.44, 1.18), '#3d5563', -2.1 + i * 0.84, 1.36, 0); part(g, B(0.05, 0.7, 0.05), '#555', 0, 2.1, 0, 0, 0, 0.5); wheels(g, [-1.6, 1.6], 0.52); };
-ride(tram('#d02f28', '#d02f28'), -4, -8.5, -11, 21, 2.8); ride(tram('#2f6fb0', '#e9eef0'), -40, -1, -56, -30, 2.4);
+ride(tram('#d02f28', '#d02f28'), -4, -8.5, -12, 4.5, 2.4); ride(tram('#2f6fb0', '#e9eef0'), -40, -1, -56, -30, 2.4);
 const ferry = ride((g) => { part(g, B(3, 0.6, 1.3), '#ffffff', 0, 0, 0); part(g, B(2, 0.6, 1), '#f7ecda', 0, 0.55, 0); part(g, B(2.2, 0.12, 1.15), '#d8412f', 0, 0.9, 0); part(g, Y(0.16, 0.18, 0.7), '#2c6e8a', -0.4, 1.2, 0); }, 0, 0, -8, 5, 1.2);
 ferry.position.y = -0.25; ferry.userData.boat = true;
 
@@ -640,7 +635,7 @@ for (let i = 0; i < 9000 && bloomAt.length < 900; i++) {
   bloomAt.push([x, z]);
 }
 // flower beds in the paved and snowy parts
-for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [36.6, -2.4], [-1.4, -10.2], [18.6, -9.8], [-57, -4], [-47.6, -3.6], [-37.4, -3.6], [-29.8, -3.6]]) {
+for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [36.6, -2.4], [-1.4, -10.2], [20.3, -9.9], [-57, -4], [-47.6, -3.6], [-37.4, -3.6], [-29.8, -3.6]]) {
   if (!free(x, z)) continue;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(bud(g)); part(g, new RoundedBoxGeometry(1.7, 0.42, 0.7, 2, 0.1), '#b97a5b', 0, 0.21, 0); part(g, B(1.5, 0.05, 0.5), '#6a4a3a', 0, 0.42, 0); block(x, z, 1.5, 0.5);
   for (let i = 0; i < 13; i++) bloomAt.push([x - 0.66 + (i % 7) * 0.22, z + (i < 7 ? 0.13 : -0.13), 0.42]);
@@ -668,12 +663,6 @@ const clouds = Array.from({ length: 11 }, (_, i) => {
   const g = new THREE.Group(); for (const [x, y, k] of [[0, 0, 2.3], [2.2, -0.4, 1.7], [-2.3, -0.5, 1.6], [0.9, 1, 1.6], [3.9, -0.8, 1], [-3.8, -0.8, 1]]) { const m = new THREE.Mesh(S(k), cloudM); m.position.set(x, y, 0); m.scale.y = 0.72; g.add(m); }
   g.position.set(-85 + i * 18, 14 + (i % 3) * 5, -42 - (i % 4) * 7); g.scale.setScalar(1 + (i % 3) * 0.35); scene.add(bud(g)); return g;
 });
-// hot-air balloons lift off over the second half of the walk
-const balloons = [[-34, 15, -20, '#d8412f'], [-14, 19, -30, '#ffc62e'], [14, 21, -26, '#8b5a9b'], [31, 15, -22, '#2f8fc0'], [45, 22, -30, '#e0812f'], [63, 15, -14, '#d8412f'], [78, 19, -20, '#3e9b5f']].map(([x, y, z, c], i) => {
-  const g = new THREE.Group(), e = part(g, S(2), c, 0, 0, 0); e.scale.y = 1.12; for (const k of [0, 1, 2]) { const w = part(g, S(2.01), '#fff4e2', 0, 0, 0, 0, k * PI / 3); w.scale.set(0.34, 1.13, 1.012); }
-  part(g, Y(0.9, 0.42, 1), c, 0, -2.25, 0); part(g, B(0.8, 0.6, 0.8), '#a9713f', 0, -3.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) part(g, Y(0.02, 0.02, 0.8, 5), '#6a4a3a', a * 0.34, -3, b * 0.34);
-  g.position.set(x, y, z); scene.add(bud(g)); return { g, y, o: i * 2.1 };
-});
 
 /* ---------- by night: moon, stars, lamplight and fireflies ---------- */
 lamps.sort((a, b) => a[0] - b[0]); // lit from west to east
@@ -699,7 +688,6 @@ function setNight(t) {
   scene.fog.color.set(mix('#d3ecf0', '#39336f', t)); between(air.color, '#f2f8ff', '#6f7fd6', t); between(air.groundColor, '#d8b596', '#4a3a78', t); air.intensity = 2.1 - 1.15 * t;
   between(sun.color, '#ffe7c2', '#93a8ff', t); sun.intensity = 2.3 - 1.65 * t; deepSea.color.copy(dayLand[0]).lerp(dayLand[1], t);
   for (const m of painted) m.color.setScalar(1 - 0.35 * t);
-  signE7.color.setScalar(1 + 7 * t);
   mat('#3d5563').emissive.set('#ffb85c').multiplyScalar(t); mat('#ffffff').emissive.set('#ffffff').multiplyScalar(t * 0.05);
   poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w; moonM.opacity = craterM.opacity = t * w; moon.visible = t * w > 0; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t;
   cloudM.color.setScalar(1 - 0.6 * t); cloudM.emissiveIntensity = 0.55 * (1 - t);
@@ -718,7 +706,6 @@ function decor(dt) {
   setNight(nightTo > nightAt ? min(1, nightAt + dt / 1.4) : max(nightTo, nightAt - dt / 1.4));
   let lit = 0; while (lit < lamps.length && drawnAt(lamps[lit][0]) > 0.7) lit++; pools.count = lit; halos.geometry.setDrawRange(0, lit);
   stars.position.copy(eye); moon.position.set(eye.x + 34, eye.y + 22, eye.z - 150); moon.lookAt(eye); lantern.position.set(me.x, 3.9, me.z + 1.8);
-  for (const b of balloons) b.g.position.y = b.y + (calm ? 0 : sin(clock * 0.5 + b.o) * 0.5);
   if (calm) return;
   for (const g of clouds) { g.position.x += dt * 0.35; if (g.position.x > 115) g.position.x = -95; }
   for (const f of flutter) { const a = clock * 0.6 + f.o; f.g.position.set(f.x + sin(a) * 1.6, 0.9 + sin(a * 2.3) * 0.35, f.z + cos(a * 1.3) * 1.2); f.g.rotation.y = a; f.g.children[0].rotation.z = sin(clock * 14 + f.o) * 0.9; f.g.children[1].rotation.z = -f.g.children[0].rotation.z; }
@@ -738,12 +725,11 @@ const whereX = (x) => { let a = 0, b = LEN; for (let i = 0; i < 24; i++) { const
 
 /* ---------- controls: scroll, swipe, arrow keys or the bar ---------- */
 const me = { x: LINE[0][0], z: LINE[0][1], dir: PI / 2, v: 0, phase: 0, s: 0 };
-let again = false, goal = 0, push = 0, drag = null, tour = false; // tour: walking to a named stop, at a steadier pace
+let goal = 0, push = 0, drag = null, tour = false; // tour: walking to a named stop, at a steadier pace
 const keys = new Set(), KEY = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const scrub = $('#scrub'), cv = $('#world');
 const dialogOpen = () => !!document.querySelector('dialog[open]');
-let hinted = false; const moved = () => { if (!hinted) { hinted = true; $('#hint').classList.add('off'); } };
-const go = (s, t = false) => { goal = clamp(s, 0, END); tour = t; if (!t) moved(); };
+const go = (s, t = false) => { goal = clamp(s, 0, END); tour = t; };
 function stop() { keys.clear(); goal = me.s; push = 0; drag = null; }
 addEventListener('wheel', (e) => { if (dialogOpen() || e.ctrlKey) return; e.preventDefault(); const d = abs(e.deltaX) > abs(e.deltaY) ? e.deltaX : e.deltaY; push = 0; go((tour ? me.s : goal) + clamp(d * (e.deltaMode ? 30 : 1), -240, 240) * 0.022); }, { passive: false });
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); cv.focus({ preventScroll: true }); push = 0; go(me.s); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 }; });
@@ -754,7 +740,7 @@ cv.addEventListener('pointermove', (e) => {
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (drag && e.timeStamp - drag.t < 80) push = clamp(drag.v, -45, 45); drag = null; });
 addEventListener('keydown', (e) => {
   if (dialogOpen() || e.metaKey || e.ctrlKey || e.altKey || e.target === scrub) return;
-  if (KEY[e.code]) { e.preventDefault(); if (tour) go(me.s); keys.add(e.code); moved(); }
+  if (KEY[e.code]) { e.preventDefault(); if (tour) go(me.s); keys.add(e.code); }
   else if (e.code === 'Home' || e.code === 'End') { e.preventDefault(); go(e.code === 'End' ? END : 0, true); }
   else if ((e.code === 'Enter' || e.code === 'Space') && door && !(document.activeElement instanceof HTMLButtonElement)) { e.preventDefault(); openPanel(door.panel, door.item); }
 });
@@ -762,34 +748,24 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 scrub.max = END; scrub.oninput = () => { push = 0; go(+scrub.value); };
 const cities = { waterloo: whereX(-50.4), toronto: whereX(2), nyc: whereX(41.5) };
-for (const b of document.querySelectorAll('[data-go]')) { const s = cities[b.dataset.go]; b.style.left = s / END * 100 + '%'; b.onclick = () => { push = 0; moved(); go(s, true); b.blur(); }; }
-const stops = [['Davis Centre', -50.4], ['Engineering 7', -33.6], ['Rez-One', -21.8], ['Rogers Centre', -6.1], ['CN Tower', 2], ['Toronto sign', 13.5], ['Kindred AI', 22.4], ['Datadog', 41.5], ['Chrysler Building', 47.6], ['Empire State', 52.8], ['Flatiron', 58], ['Brooklyn Bridge', 66]].map(([n, x]) => [n, whereX(x)]);
-stops.push(['the full picture', END]);
-const nextStop = () => stops.find(([, s]) => s > me.s + 2.5);
-$('#next').onclick = (e) => { push = 0; moved(); const n = nextStop(); go(n ? n[1] : 0, true); again = !n; e.currentTarget.blur(); };
+for (const b of document.querySelectorAll('[data-go]')) { const s = cities[b.dataset.go]; b.style.left = s / END * 100 + '%'; b.onclick = () => { push = 0; go(s, true); b.blur(); }; }
 $('#enter').onclick = () => door && openPanel(door.panel, door.item);
 Object.values(pals).sort((a, b) => a.f.x - b.f.x).forEach((p, i) => { p.meet = whereX(p.f.x); p.order = i + 1; });
 
 /* ---------- every frame ---------- */
 let door = null, capKey = '', capUntil = 0, snap = true, clock = 0;
 const look = new THREE.Vector3(), view = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3(), tmp = new THREE.Vector3();
-// notes write themselves, with a pencil line to whatever they describe
-const note = { full: '', at: null, n: 0, line: 0 };
-const say = (text, key, hold = 0, at = null) => {
+// notes write themselves
+const note = { full: '', n: 0 };
+const say = (text, key, hold = 0) => {
   if (hold) capUntil = clock + hold; else if (clock < capUntil) return; if (key === capKey) return; capKey = key;
-  $('#caption').classList.toggle('on', !!text); if (!text) { note.at = null; $('#leader').style.opacity = 0; return; }
-  Object.assign(note, { full: text, at, n: calm ? 1e4 : 0, line: calm ? 1 : 0 }); $('#spoken').textContent = text;
+  $('#caption').classList.toggle('on', !!text); if (!text) return;
+  Object.assign(note, { full: text, n: calm ? 1e4 : 0 }); $('#spoken').textContent = text;
 };
 const wrote = document.createTextNode(''), unwritten = document.createElement('i'); $('#caption').append(wrote, unwritten);
 function writeNote(dt) {
-  if (!capKey) return; const n = floor(note.n), svg = $('#leader');
-  if (n <= note.full.length) { note.n += dt * 46; wrote.data = note.full.slice(0, floor(note.n)); unwritten.textContent = note.full.slice(floor(note.n)); }
-  note.line = min(1, note.line + dt * 2.2); if (!note.at) { svg.style.opacity = 0; return; }
-  tmp.set(...note.at).project(camera);
-  const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight, b = $('#caption').getBoundingClientRect(), seen = x > 8 && x < innerWidth - 8 && y > 8 && y < innerHeight - 130, under = y > b.bottom + 10 && x > b.left - 30;
-  const sx = under ? clamp(x, b.left + 12, b.right - 30) : b.left - 8, sy = under ? b.bottom + 6 : b.top + 15;
-  svg.style.opacity = seen && (under || x < sx - 24) ? 1 : 0; const p = svg.firstElementChild; p.setAttribute('d', under ? `M${sx} ${sy}v12L${x} ${y}` : `M${sx} ${sy}h-22L${x} ${y}`); p.style.strokeDasharray = note.line + ' 2'; svg.lastElementChild.setAttribute('cx', x); svg.lastElementChild.setAttribute('cy', y);
-  svg.lastElementChild.style.opacity = note.line === 1 ? 1 : 0;
+  if (!capKey || floor(note.n) > note.full.length) return;
+  note.n += dt * 46; wrote.data = note.full.slice(0, floor(note.n)); unwritten.textContent = note.full.slice(floor(note.n));
 }
 const turn = (a, b, k) => a + Math.atan2(sin(b - a), cos(b - a)) * k;
 
@@ -809,13 +785,11 @@ function step(dt) {
 
   // the picture fills in
   const last = smooth(LEN, END, me.s), lead = smooth(0.2, 5, me.s);
-  if (again && me.s < 0.02) { again = false; clearing = true; }
   reached = max(reached, -200 + (me.x + 21 + 200) * lead + last * 90); wash.value = max(wash.value, smooth(4, LEN * 0.72, me.s)); sketchOn(dt);
 
-  let found = 0;
   for (const n in pals) {
-    const p = pals[n], g = p.g, on = me.s >= p.meet; if (on) found++;
-    if (on !== p.on) { p.on = on; $(`[data-f=${n}]`).classList.toggle('on', on); if (on && !tour) say(Object.values(pals).every((q) => me.s >= q.meet) ? p.f.text + ' That is everyone!' : p.f.text, n, 4); }
+    const p = pals[n], g = p.g, on = me.s >= p.meet;
+    if (on !== p.on) { p.on = on; if (on && !tour) say(Object.values(pals).every((q) => me.s >= q.meet) ? p.f.text + ' That is everyone!' : p.f.text, n, 4); }
     if (on) onTrack(max(p.meet - 2, w1 - p.order * 1.75), tmp); else tmp.set(p.f.x, 0, p.f.z);
     const ax = tmp.x - g.position.x, az = tmp.z - g.position.z, d = hypot(ax, az), k = calm ? 1 : 1 - Math.exp(-dt * 7);
     if (d > 0.05) { g.position.x += ax * k; g.position.z += az * k; g.rotation.y = turn(g.rotation.y, Math.atan2(ax, az), min(1, dt * 9)); } else if (!on) g.rotation.y = turn(g.rotation.y, sin(clock * 0.5 + n.length) * 0.9, min(1, dt * 3));
@@ -832,9 +806,8 @@ function step(dt) {
   // what is nearby
   const walking = me.s <= LEN + 0.5;
   door = (walking && doors.find((d) => abs(d.x - me.x) < 2.6 && drawnAt(d.x) > 0.4)) || null;
-  let near = null, nd = 1; for (const l of landmarks) { const d = abs(l.x - me.x) / l.r; if (d < nd) { nd = d; near = l; } }
   if (last > 0.75) capUntil = 0;
-  const text = last > 0.75 ? 'From a blank page to all of this. Thanks for walking with me.' : near && walking && drawnAt(near.x) > 0.35 && !(tour && abs(want) > 6) ? near.text : ''; say(text, text, 0, last <= 0.75 && near ? near.top : null);
+  const text = last > 0.75 ? 'From a blank page to all of this. Thanks for walking with me.' : ''; say(text, text);
 
   // camera: well back, moving alongside; at the end it rises to take in the whole picture
   const tallView = camera.aspect < 1, far = tallView ? 56 : 43, k = snap ? 1 : 1 - Math.exp(-dt * 6); snap = false;
@@ -859,8 +832,7 @@ function step(dt) {
 
   if (document.activeElement !== scrub || !drag) scrub.value = me.s; scrub.style.setProperty('--at', me.s / END * 100 + '%');
   writeNote(dt);
-  const btn = $('#enter'), n = nextStop(); btn.hidden = !door || dialogOpen();
-  $('#next').textContent = n ? 'next: ' + n[0] : 'start again';
+  const btn = $('#enter'); btn.hidden = !door || dialogOpen();
   if (door) { btn.textContent = door.label; tmp.set(me.x, 0, me.z).project(camera); const bw = btn.offsetWidth; btn.style.transform = `translate(${clamp((tmp.x + 1) / 2 * innerWidth - bw / 2, 16, innerWidth - bw - 16)}px,${(1 - tmp.y) / 2 * innerHeight + 18}px)`; }
 }
 const tmpC = new THREE.Color(), hidden = new Uint8Array(NP), shown = new Float32Array(NP * 3); fg.setAttribute('position', new THREE.BufferAttribute(shown, 3));

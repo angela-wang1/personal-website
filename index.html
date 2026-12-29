@@ -14,7 +14,7 @@
 <link rel="modulepreload" href="vendor/GLTFLoader.js">
 <link rel="modulepreload" href="vendor/BufferGeometryUtils.js">
 <link rel="modulepreload" href="vendor/RoundedBoxGeometry.js">
-<link rel="modulepreload" href="landmarks.js">
+<link rel="modulepreload" href="monuments.js">
 <link rel="preload" href="models/scenery.glb" as="fetch" crossorigin>
 <link rel="preload" href="models/cat.glb" as="fetch" crossorigin>
 <script>
@@ -45,17 +45,10 @@
   <svg class="moon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg>
 </button>
 
-<div id="friends" role="status" aria-label="Locals found">
-  <span data-f="goose">goose</span><span data-f="raccoon">raccoon</span><span data-f="bear">bear</span><span data-f="pigeon">pigeon</span>
-</div>
-
-<svg id="leader" aria-hidden="true"><path pathLength="1"/><circle r="3"/></svg>
 <p id="caption" aria-hidden="true"></p>
 <p id="spoken" role="status"></p>
 <button id="enter" hidden></button>
-<p id="hint">scroll or swipe to draw the city</p>
 
-<button id="next">next</button>
 
 <nav aria-label="Walk along the path">
   <div class="line">

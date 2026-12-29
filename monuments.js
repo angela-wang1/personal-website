@@ -74,7 +74,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
   }
 
   function timesBuilding(x, z) { // 52 floors in the shape of a cross, behind screens of white ceramic rods
-    at(x, z); block(x, z, 4.4, 4.2); block(x + 2.9, z, 3.4, 3.8);
+    at(x, z); block(x, z, 4.4, 4.2); block(x + 2.4, z, 2.2, 3.8);
     const H = 10.3, F = 32, f = (H - 1.7) / F, rod = '#ffffff', steel = '#8f9698';
     box('#dfe9ec', 0, 0, 0, 3, H, 4); box('#d3dfe4', 0, 0, 0, 4.2, H, 2.8);
     const screen = (cx, cz, ry, w, y1, bays) => {
@@ -94,8 +94,36 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     box(steel, 0, H, 0, 1.9, 0.6, 1.9); for (const [y, r, h] of [[H + 0.6, 0.07, 1.5], [H + 2.1, 0.045, 1.2], [H + 3.3, 0.02, 0.9]]) box('#d9dcda', 0, y, 0, r * 2, h, r * 2); // roof garden room and mast
     // lobby and canopy, and the low podium to the east
     box('#dfe6e6', 0, 0, 2.02, 2.9, 1.5, 0.16); for (let i = 0; i < 8; i++) { const u = -1.27 + i * 0.363; if (abs(u) > 0.4) pane(u, 0.7, 2.12, 0.3, 1.2, 0, '#5d6d77', true); stroke([[u - 0.18, 0.05, 2.13], [u - 0.18, 1.45, 2.13]], 0.6); }
-    pane(0, 0.62, 2.13, 0.66, 1.1, 0, '#ffd98a', true); stroke([[0, 0.07, 2.14], [0, 1.17, 2.14]], 0.7); glowing(2, () => box('#f4efff', 0, 1.5, 2.35, 3.2, 0.72, 0.1)); box(steel, 0, 1.42, 2.4, 3.3, 0.07, 0.6);
-    box('#c3cdd0', 3.4, 0, 0, 2.5, 1.5, 3.7); for (let j = 0; j < 4; j++) { const y = 0.12 + j * 0.35; for (let i = 0; i < 9; i++) pane(2.28 + i * 0.28, y + 0.13, 1.87, 0.22, 0.17, 0, '#5d6d77'); for (let k = 0; k < 2; k++) stroke([[2.15, y + 0.26 + k * 0.05, 1.9], [4.65, y + 0.26 + k * 0.05, 1.9]], 0.45); }
+    pane(0, 0.62, 2.13, 0.66, 1.1, 0, '#ffd98a', true); stroke([[0, 0.07, 2.14], [0, 1.17, 2.14]], 0.7); box(steel, 0, 1.42, 2.4, 3.3, 0.07, 0.6);
+    box('#c3cdd0', 2.8, 0, 0, 1.3, 1.5, 3.7); for (let j = 0; j < 4; j++) { const y = 0.12 + j * 0.35; for (let i = 0; i < 4; i++) pane(2.36 + i * 0.29, y + 0.13, 1.87, 0.22, 0.17, 0, '#5d6d77'); for (let k = 0; k < 2; k++) stroke([[2.15, y + 0.26 + k * 0.05, 1.9], [3.45, y + 0.26 + k * 0.05, 1.9]], 0.45); }
+  }
+
+  // one lit screen, with a made-up picture on it
+  const inks = ['#e2574c', '#2f86c1', '#f4c430', '#3fa77a', '#8a63b8', '#f08a3c', '#e96a9b', '#fbfaf6', '#25303f']; let art = 0;
+  function screenAd(x, y, z, w, h) {
+    const n = art++, a = inks[n * 5 % 9], b = inks[(n * 5 + 3) % 9], c = inks[(n * 5 + 7) % 9], f = z + 0.056, flat = (g, col, u, v, k = 1) => add(g, col, x + u, y + h / 2 + v, f + k * 0.006);
+    glowing(2, () => {
+      box(a, x, y, z, w, h, 0.1);
+      if (n % 5 === 0) { flat(new THREE.CircleGeometry(min(w, h) * 0.34, 28), b, -w * 0.16, 0); flat(new THREE.CircleGeometry(min(w, h) * 0.2, 24), c, w * 0.18, h * 0.08, 2); }
+      else if (n % 5 === 1) for (let i = 0; i < 4; i++) flat(new THREE.PlaneGeometry(w * 0.13, h * (0.3 + 0.16 * ((i * 2 + n) % 4))), i % 2 ? b : c, -w * 0.3 + i * w * 0.2, -h * 0.06);
+      else if (n % 5 === 2) flat(new THREE.ShapeGeometry(new THREE.Shape([[-w / 2, -h / 2], [w * 0.3, -h / 2], [-w * 0.05, h / 2], [-w / 2, h / 2]].map((p) => new THREE.Vector2(...p)))), b, 0, 0);
+      else if (n % 5 === 3) { flat(new THREE.PlaneGeometry(w, h * 0.3), b, 0, -h * 0.35); flat(new THREE.CircleGeometry(h * 0.22, 24), c, 0, h * 0.12); }
+      else for (let i = 0; i < 3; i++) flat(new THREE.PlaneGeometry(w * (0.72 - i * 0.16), h * 0.13), i ? c : b, -w * 0.08 * i, h * (0.24 - i * 0.24));
+    });
+    for (let i = 0; i < 2; i++) stroke([[x - w * 0.3, y + h * (0.12 + i * 0.07), f + 0.02], [x + w * (0.1 + i * 0.12), y + h * (0.12 + i * 0.07), f + 0.02]], 0.5);
+  }
+  function timesSquare(x, z) { // One Times Square under its stack of screens, a lit canyon on either side, and the red steps
+    at(x, z, 0, 0, 1.15); block(x, z + 0.6, 4.9, 6.2); const o = { bay: 0.3, floor: 0.25, each: 1, ww: 0.13, wh: 0.14 };
+    slab([[-0.62, 0.8], [0.62, 0.8], [0.85, -1], [-0.85, -1]], 6.1, '#f3eee2'); slab([[-0.7, 0.87], [0.7, 0.87], [0.93, -1.05], [-0.93, -1.05]], 0.14, '#fffaf0', 6.1);
+    for (const [y, h] of [[0.62, 0.62], [1.3, 1.02], [2.38, 0.7], [3.14, 1.12], [4.32, 0.62], [5, 0.98]]) screenAd(0, y, 0.86, 1.18, h);
+    pane(0, 0.28, 0.82, 0.9, 0.44, 0, '#ffd98a', true); for (let i = -2; i <= 2; i++) stroke([[i * 0.18, 0.05, 0.84], [i * 0.18, 0.5, 0.84]], 0.45);
+    box('#c9cdcc', 0, 6.24, -0.1, 0.5, 0.2, 0.5); box('#aab2b5', 0, 6.44, -0.1, 0.05, 1.5, 0.05); glowing(2, () => add(new THREE.IcosahedronGeometry(0.2, 1), '#fff3c4', 0, 7.7, -0.1)); for (const r of [0.12, 0.2]) ring(0, 7.7 + (r < 0.15 ? 0.14 : 0), -0.1, r, 0.5, 16); // the New Year's Eve ball
+    mass('#f1e2c8', -1.5, 0, -0.5, 1.3, 3.9, 1.9, o); mass('#e8d3b4', -1.55, 3.9, -0.6, 0.95, 1, 1.5, o); mass('#efe9dd', 1.5, 0, -0.6, 1.3, 4.7, 1.9, o); mass('#e0dccf', 1.5, 4.7, -0.7, 0.9, 0.6, 1.4, o);
+    screenAd(-1.5, 0.75, 0.52, 1.14, 0.8); screenAd(-1.5, 1.68, 0.52, 1.14, 1.35); screenAd(-1.7, 3.16, 0.52, 0.66, 0.6); screenAd(1.5, 0.75, 0.42, 1.14, 1.3); screenAd(1.5, 2.2, 0.42, 1.14, 0.72); screenAd(1.32, 3.06, 0.42, 0.76, 1.3);
+    for (const s of [-1, 1]) { box(s < 0 ? '#e2574c' : '#2f86c1', s * 1.5, 0.52, 0.62, 1.24, 0.1, 0.5); for (let i = 0; i < 3; i++) pane(s * 1.5 - 0.36 + i * 0.36, 0.27, s < 0 ? 0.465 : 0.365, 0.28, 0.42, 0, '#ffd98a', true); }
+    for (let i = 0; i < 8; i++) { glowing(2, () => box('#d63a33', 0, 0, 2.75 - i * 0.15, 1.7, 0.09 + i * 0.09, 0.15)); stroke([[-0.85, 0.09 + i * 0.09, 2.83 - i * 0.15], [0.85, 0.09 + i * 0.09, 2.83 - i * 0.15]], 0.5); } // the red steps
+    for (const s of [-1, 1]) { stroke([[s * 0.87, 0.3, 2.85], [s * 0.87, 1.02, 1.62]], 0.7); for (let i = 0; i < 4; i++) stroke([[s * 0.87, i * 0.24, 2.85 - i * 0.41], [s * 0.87, 0.3 + i * 0.24, 2.85 - i * 0.41]], 0.45); }
+    for (const [u, k, c] of [[-0.5, 1, '#2f6b8c'], [0.15, 3, '#e8a93b'], [0.52, 2, '#4f8f8b'], [-0.2, 5, '#7a4a63'], [0.35, 6, '#33383c']]) { const y = 0.09 + k * 0.09, q = 2.75 - k * 0.15; add(new THREE.CylinderGeometry(0.035, 0.06, 0.16, 10), c, u, y + 0.08, q); add(new THREE.IcosahedronGeometry(0.045, 1), '#e8b898', u, y + 0.2, q); } // people sitting on them
   }
 
   function flatiron(x, z) { // the narrow prow looks at you
@@ -156,6 +184,35 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (let i = 0; i < 9; i++) crisp(new THREE.BoxGeometry(0.62, 0.5, 0.1), '#eceae4', -1.1 + (i % 3) * 1.1, 0.25, 1.6 - floor(i / 3) * 0.02);
   }
 
+  function cityHall(x, z) { // two curved towers of different heights, cupped around a saucer-shaped council chamber
+    at(x, z); block(x, z, 8, 6.4); const stone = '#f4f0e6', podium = 0.75;
+    box(stone, 0, 0, 0.2, 7.4, podium, 5); for (const y of [0.32, 0.68]) stroke([[-3.7, y, 2.72], [3.7, y, 2.72]], 0.6); for (let i = 0; i < 37; i++) { const u = -3.6 + i * 0.2; stroke([[u, 0.02, 2.72], [u, 0.32, 2.72]], 0.4); if (i < 36) pane(u + 0.1, 0.5, 2.715, 0.13, 0.22); }
+    for (const [s, H, sweep] of [[-1, 6.4, 0.86], [1, 8.2, 0.9]]) {
+      const N = 18, R = 2.6, ang = (i) => (s < 0 ? PI + 0.38 : -0.38) + (sweep - 2 * sweep * i / N) * s, thick = (i) => 0.2 + 0.42 * sin(i / N * PI), p = (i, r) => [cos(ang(i)) * r - s * 0.1, sin(ang(i)) * r];
+      const inner = Array.from({ length: N + 1 }, (_, i) => p(i, R)), outer = Array.from({ length: N + 1 }, (_, i) => p(i, R + thick(i))); slab([...inner, ...outer.reverse()], H, stone, podium); outer.reverse();
+      for (let i = 0; i < N; i++) { // glass on the inside of the curve
+        const [a, b] = [inner[i], inner[i + 1]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = hypot(b[0] - a[0], b[1] - a[1]), ry = atan2(-cos(ang(i + 0.5)), -sin(ang(i + 0.5)));
+        pane(m[0] - cos(ang(i + 0.5)) * 0.012, podium + H / 2, m[1] - sin(ang(i + 0.5)) * 0.012, L, H - 0.24, ry, '#7f97a6', false); wall(m[0], podium + 0.1, m[1], L, H - 0.24, ry, { bay: L, floor: H > 6 ? 0.262 : 0.27, each: 2, ww: L * 0.38, wh: 0.13, piers: false });
+        stroke([[a[0] - cos(ang(i)) * 0.02, podium, a[1] - sin(ang(i)) * 0.02], [a[0] - cos(ang(i)) * 0.02, podium + H, a[1] - sin(ang(i)) * 0.02]], 0.4);
+      }
+      for (let i = 0; i <= N * 2; i++) { const k = i / 2, q = p(k, R + thick(k) + 0.015); stroke([[q[0], podium, q[1]], [q[0], podium + H, q[1]]], 0.4); } // ribbed concrete on the outside
+      for (let j = 1; j < (H > 6 ? 27 : 20); j++) stroke(inner.map(([a, b], i) => [a - cos(ang(i)) * 0.02, podium + j * H / (H > 6 ? 27 : 20), b - sin(ang(i)) * 0.02]), 0.32);
+      for (const [q, r] of [[0, 0], [N, 0]]) { const a = p(q, R + r), b = p(q, R + thick(q)); for (const u of [0.33, 0.66]) stroke([[a[0] + (b[0] - a[0]) * u, podium, a[1] + (b[1] - a[1]) * u + 0.02], [a[0] + (b[0] - a[0]) * u, podium + H, a[1] + (b[1] - a[1]) * u + 0.02]], 0.4); }
+    }
+    const turn = (pts, c) => add(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), 48), c, 0, podium, 0.35);
+    turn([[0.34, 0], [0.3, 0.32], [0.9, 0.52], [1.5, 0.74]], '#e6e2d8'); glowing(1, () => turn([[1.46, 0.74], [1.46, 0.86]], '#6d7f8a')); turn([[1.56, 0.86], [1.5, 0.95], [1.1, 1.16], [0.55, 1.29], [0, 1.33]], '#ffffff');
+    for (const [r, y, w] of [[1.51, 0.74, 0.7], [1.57, 0.87, 0.9], [1.1, 1.17, 0.35], [0.55, 1.3, 0.35]]) ring(0, podium + y, 0.35, r, w, 48);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2, c = cos(a), t = sin(a); stroke([[c * 1.56, podium + 0.88, 0.35 + t * 1.56], [c * 1.1, podium + 1.17, 0.35 + t * 1.1], [c * 0.55, podium + 1.3, 0.35 + t * 0.55]], 0.32); stroke([[c * 1.5, podium + 0.73, 0.35 + t * 1.5], [c * 0.32, podium + 0.33, 0.35 + t * 0.32]], 0.32); }
+  }
+  function nathanPhillipsSquare(x, z) { // the pool that mirrors the sign, and the arches over it
+    at(x, z); block(x, z, 11.2, 3.4); box('#eceae4', 0, 0, 0, 10.9, 0.07, 1.9); glowing(0, () => box('#a9dbe6', 0, 0.02, 0, 10.6, 0.07, 1.6));
+    for (const u of [-3.6, 0, 3.6]) for (const o of [0, 0.09]) stroke(Array.from({ length: 25 }, (_, i) => { const t = PI * i / 24; return [u - cos(t) * 1.7, 0.05 + sin(t) * (2.75 + o), -1.35 + o]; }), 0.9);
+    add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 32).rotateX(PI / 2), '#ffffff', -5.1, 0.95, -1.05); // the medicine wheel at one end of the letters, a maple leaf at the other
+    [['#f0c33c', 0], ['#d8412f', 1], ['#33383c', 2], ['#fbfaf6', 3]].forEach(([c, i]) => glowing(2, () => add(new THREE.CircleGeometry(0.52, 12, i * PI / 2, PI / 2), c, -5.1, 0.95, -0.89))); 
+    const leaf = [[0, 1], [0.2, 0.62], [0.42, 0.74], [0.34, 0.2], [0.6, 0.46], [0.68, 0.3], [0.98, 0.34], [0.86, 0.06], [0.98, -0.04], [0.5, -0.42], [0.56, -0.6], [0.06, -0.52], [0.06, -1], [0, -1]], all = [...leaf, ...leaf.slice(1, -1).reverse().map(([a, b]) => [-a, b])];
+    glowing(2, () => crisp(new THREE.ExtrudeGeometry(new THREE.Shape(all.map(([a, b]) => new THREE.Vector2(a * 0.78, b * 0.78))), { depth: 0.26, bevelEnabled: false }), '#e0466a', 5.1, 0.92, -1.2));
+  }
+
   function rogersCentre(x, z) { // a ring of concrete under four roof panels: one fixed, two that slide and one that turns
     at(x, z); block(x, z, 8.4, 8); const R = 4.05, W = 1.55, c = '#f8f4ea', white = '#fbfaf7';
     add(new THREE.CylinderGeometry(R, R, W, 72, 1), c, 0, W / 2, 0); for (const [y, w] of [[0.02, 0.8], [0.42, 0.5], [0.5, 0.5], [1.18, 0.5], [W, 1.1], [W + 0.12, 0.9]]) ring(0, y, 0, R + 0.02, w, 72);
@@ -195,8 +252,8 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     mass('#e8a78c', -1.9, 1.6, 0, 3.5, 8, 5, { ...o, trim: '#f4e9dc' }); mass('#fffaf0', 1.7, 1.6, 0.15, 3.5, 9.2, 5, { ...o, bay: 0.58, trim: '#fbf8f0' });
     for (let i = 2; i < 16; i++) { const y = 1.98 + i * 0.53; box('#ffffff', 1.7, y, 2.85, 1.5, 0.05, 0.42); stroke([[0.96, y + 0.24, 3.05], [2.44, y + 0.24, 3.05]], 0.7); for (const k of [0.96, 1.7, 2.44]) stroke([[k, y + 0.03, 3.05], [k, y + 0.24, 3.05]], 0.4); } // balconies
     box('#dbe3e4', -0.1, 0, 0.05, 7.1, 1.6, 5.1); box('#fbf8f0', -0.1, 1.5, 0.05, 7.25, 0.14, 5.25); for (let i = 0; i < 18; i++) { const u = -3.5 + i * 0.4; if (abs(u) > 0.95) pane(u + 0.02, 0.7, 2.62, 0.32, 1.1, 0, '#6b7a83'); stroke([[u - 0.18, 0.04, 2.63], [u - 0.18, 1.5, 2.63]], 0.45); }
-    for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.75, 2.9, 3.4, 0.95, 0.12); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
+    for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
     box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
   }
-  return { empireState, chrysler, timesBuilding, flatiron, oneWorldTrade, brooklynBridge, cnTower, rogersCentre, engineering7, footbridge, rezOne, crisp };
+  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, brooklynBridge, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, footbridge, rezOne, crisp };
 }
