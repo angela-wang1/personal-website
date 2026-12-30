@@ -38,8 +38,6 @@ export default function vehicles({ part, B, Y, board }) {
       if (i < 4) { part(g, slim(gap, 1.42, W - 0.12), '#15191d', x + L + gap / 2, 0.98, 0); for (const u of [0.03, 0.065, 0.1]) part(g, slim(0.012, 1.42, W - 0.08), '#3a4249', x + L + u, 0.98, 0); }
       x += L + gap;
     });
-    // the pantograph
-    for (const s of [-0.24, 0.24]) { part(g, slim(0.62, 0.025, 0.025), '#3a4249', 0.2, 2.1, s, 0, 0, 0.62); part(g, slim(0.72, 0.025, 0.025), '#3a4249', 0.13, 2.45, s * 0.6, 0, 0, -0.6); } part(g, slim(0.06, 0.03, 0.95), '#3a4249', -0.17, 2.66, 0); part(g, B(0.4, 0.1, 0.6), '#6e787e', 0.4, 1.9, 0);
     decal(g, 1.1, 0.2, -3.6, 1.36, W / 2 + 0.006, (c) => { c.fillStyle = '#15191d'; c.fillRect(0, 0, 1.1, 0.2); c.fillStyle = '#ffb43c'; c.font = '800 0.15px Overpass'; c.fillText(sign, 0.55, 0.155); }, true);
     decal(g, 0.9, 0.3, 0, 0.49, W / 2 + 0.012, (c) => { c.fillStyle = ink; c.font = '800 0.28px Overpass'; c.fillText(mark, 0.45, 0.25); }, true);
   });

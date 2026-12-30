@@ -124,7 +124,6 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const s of [-1, 1]) { box(s < 0 ? '#e2574c' : '#2f86c1', s * 1.5, 0.52, 0.62, 1.24, 0.1, 0.5); for (let i = 0; i < 3; i++) pane(s * 1.5 - 0.36 + i * 0.36, 0.27, s < 0 ? 0.465 : 0.365, 0.28, 0.42, 0, '#ffd98a', true); }
     for (let i = 0; i < 8; i++) { glowing(2, () => box('#d63a33', 0, 0, 2.75 - i * 0.15, 1.7, 0.09 + i * 0.09, 0.15)); stroke([[-0.85, 0.09 + i * 0.09, 2.83 - i * 0.15], [0.85, 0.09 + i * 0.09, 2.83 - i * 0.15]], 0.5); } // the red steps
     for (const s of [-1, 1]) { stroke([[s * 0.87, 0.3, 2.85], [s * 0.87, 1.02, 1.62]], 0.7); for (let i = 0; i < 4; i++) stroke([[s * 0.87, i * 0.24, 2.85 - i * 0.41], [s * 0.87, 0.3 + i * 0.24, 2.85 - i * 0.41]], 0.45); }
-    for (const [u, k, c] of [[-0.5, 1, '#2f6b8c'], [0.15, 3, '#e8a93b'], [0.52, 2, '#4f8f8b'], [-0.2, 5, '#7a4a63'], [0.35, 6, '#33383c']]) { const y = 0.09 + k * 0.09, q = 2.75 - k * 0.15; add(new THREE.CylinderGeometry(0.035, 0.06, 0.16, 10), c, u, y + 0.08, q); add(new THREE.IcosahedronGeometry(0.045, 1), '#e8b898', u, y + 0.2, q); } // people sitting on them
   }
 
   function flatiron(x, z) { // the narrow prow looks at you
@@ -189,7 +188,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     stroke([[0, 17.87, 0], [0, 18.1, 0]], 0.9);
     // the glass entrance hall at its feet
     cyl('#efe9dc', 0, 0, 0, 1.72, 1.78, 0.12, 40); cyl('#dfeaf0', 0, 0.12, 0, 1.5, 1.5, 0.4, 40); cyl('#ffffff', 0, 0.52, 0, 1.62, 1.62, 0.09, 40); for (let i = 0; i < 26; i++) { const a = (i + 0.5) / 26 * PI, c = cos(a), t = sin(a); pane(c * 1.51, 0.32, t * 1.51, 0.16, 0.34, PI / 2 - a, i % 5 === 2 ? '#ffd98a' : '#7fb0c8'); } for (const [r, y] of [[1.78, 0.02], [1.72, 0.12], [1.62, 0.52], [1.62, 0.61]]) ring(0, y, 0, r + 0.01, 0.7, 48);
-    person(-0.7, 2.1, '#d8574a'); person(0.5, 2.25, '#2f6fb0'); person(0.75, 2.2, '#e2a13b');
+   
   }
 
   function cityHall(x, z) { // two curved towers of different heights, cupped around a saucer-shaped council chamber
@@ -245,7 +244,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     }
     cyl(con, 0, Y1, 0, 1.76, 1.76, 0.07, 48); cyl(con, 0, Y1 + 0.07, 0, 1.5, 1.6, 0.24, 48); cyl('#d9d3c6', 0, Y1 + 0.31, 0, 1.38, 1.44, 0.06, 48); for (const [q, y, w] of [[1.77, Y1, 0.9], [1.77, Y1 + 0.07, 0.6], [1.61, Y1 + 0.08, 0.5], [1.51, Y1 + 0.31, 0.7]]) ring(0, y, 0, q, w, 56); box('#c9c4b8', 0.3, Y1 + 0.37, -0.2, 0.7, 0.16, 0.5);
     // doors under a glass canopy, and the sunken pool beside them
-    for (let i = 0; i < 4; i++) pane(-0.42 + i * 0.28, 0.27, 2.68, 0.24, 0.32, 0, '#ffd98a', true); box('#dbe8ee', 0, 0.44, 3.05, 1.5, 0.05, 0.5); for (const s of [-1, 1]) box('#7f8b90', s * 0.68, 0, 3.25, 0.05, 0.44, 0.05); person(0.3, 3.5, '#33383c'); person(0.6, 3.45, '#b9434e');
+    for (let i = 0; i < 4; i++) pane(-0.42 + i * 0.28, 0.27, 2.68, 0.24, 0.32, 0, '#ffd98a', true); box('#dbe8ee', 0, 0.44, 3.05, 1.5, 0.05, 0.5); for (const s of [-1, 1]) box('#7f8b90', s * 0.68, 0, 3.25, 0.05, 0.44, 0.05);
   }
   function rogersCentre(x, z) { // a ring of concrete under four roof panels: one fixed, two that slide and one that turns
     at(x, z); block(x, z, 8.6, 8.6); const R = 4.05, W = 1.6, c = '#efe8da', white = '#fbfbf9', cool = '#e8eef1';
@@ -268,7 +267,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     cap(3.35, 2.15, 0.62, 1); vault(3.62, 2.5, -0.35, 0.62, white); vault(3.85, 2.8, -1.4, -0.35, cool); cap(3.5, 2.45, -0.5, -1);
     const lip = (k, h, q, w) => stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * k, y0 + sin(t) * h, q]; }), w); lip(3.62, 2.5, 0.63, 1.1); lip(3.4, 2.3, 0.63, 0.5); lip(3.85, 2.8, -0.34, 1); lip(3.7, 2.62, -0.34, 0.4);
     for (let i = 1; i < 40; i++) { const t = i / 40 * PI, k = i % 2; stroke([[cos(t) * (k ? 3.62 : 3.4), y0 + sin(t) * (k ? 2.5 : 2.3), 0.635], [cos(t + PI / 40) * (k ? 3.4 : 3.62), y0 + sin(t + PI / 40) * (k ? 2.3 : 2.5), 0.635]], 0.35); } // the truss at the open edge
-    for (const s of [-1, 1]) box('#cfd4d4', s * 3.85, y0 - 0.02, -0.4, 0.4, 0.2, 2.2); person(-1.1, 5, '#1f5fae'); person(-0.8, 5.05, '#f4f2ec'); person(1.3, 4.95, '#1f5fae');
+    for (const s of [-1, 1]) box('#cfd4d4', s * 3.85, y0 - 0.02, -0.4, 0.4, 0.2, 2.2);
   }
 
   function panel(w, h, rise) { // a black board with a slanted top
@@ -277,7 +276,6 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
   // small things that say how big a building is
   const bar = (c, a, b, t) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), g = new THREE.CylinderGeometry(t, t, L, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.type = 'Cylinder'; A.addScaledVector(d, L / 2); add(g, c, A.x, A.y, A.z); };
   const bikes = (x, z, n, gap = 0.34) => { for (let i = 0; i < n; i++) { const u = x + i * gap, hoop = (a) => Array.from({ length: 13 }, (_, k) => { const t = k / 12 * PI * 2; return [u + a + cos(t) * 0.1, 0.13 + sin(t) * 0.1, z]; }); stroke(hoop(-0.13), 0.55); stroke(hoop(0.13), 0.55); stroke([[u - 0.13, 0.13, z], [u - 0.06, 0.3, z], [u + 0.09, 0.3, z], [u, 0.13, z], [u - 0.06, 0.3, z]], 0.55); stroke([[u + 0.13, 0.13, z], [u + 0.08, 0.36, z], [u + 0.14, 0.38, z]], 0.55); stroke([[u - 0.11, 0.34, z], [u - 0.02, 0.34, z]], 0.9); } };
-  const person = (x, z, c, y = 0) => { add(new THREE.CylinderGeometry(0.045, 0.085, 0.36, 10), c, x, y + 0.18, z); add(new THREE.IcosahedronGeometry(0.065, 1), '#e8b898', x, y + 0.43, z); };
   const louvres = (x, y, z, w, h, d) => { box('#5d666d', x, y, z, w, h, d); box('#7b858c', x, y + h, z, w + 0.06, 0.05, d + 0.06); for (let i = 1, n = round(w / 0.14); i < n; i++) stroke([[x - w / 2 + i * w / n, y + 0.03, z + d / 2 + 0.01], [x - w / 2 + i * w / n, y + h - 0.02, z + d / 2 + 0.01]], 0.32); };
   // Engineering 5 and 7: every floor is a row of wide, shallow glass pyramids, dark below and pale above
   function pyramids(map, w, cols, rows, y0, rh, warm = 0, open = []) {
@@ -306,7 +304,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const u of [1.24, 1.6, 1.96]) { pane(u, 0.58, F + 0.07, 0.33, 1.06, 0, '#ffd98a', true); stroke([[u + 0.12, 0.5, F + 0.08], [u + 0.12, 0.72, F + 0.08]], 0.7); }
     // the long bicycle shelter in front, with tubes of light on its posts
     const P = F + 1.15; box('#565d61', -0.3, 1.18, P - 0.1, 6.2, 0.07, 0.95); for (let i = 0; i < 21; i++) stroke([[-3.3 + i * 0.3, 1.26, P - 0.56], [-3.3 + i * 0.3, 1.26, P + 0.37]], 0.4);
-    for (let i = 0; i < 6; i++) { const u = -3.25 + i * 1.18; box('#565d61', u, 0, P + 0.3, 0.09, 1.18, 0.09); if (i < 4) glowing(2, () => box('#ffd58a', u + 0.12, 0.12, P + 0.3, 0.05, 0.86, 0.05)); } bikes(-2.85, P + 0.05, 9); person(1.35, P + 0.75, '#2f6fb0'); person(1.75, P + 0.6, '#d8574a');
+    for (let i = 0; i < 6; i++) { const u = -3.25 + i * 1.18; box('#565d61', u, 0, P + 0.3, 0.09, 1.18, 0.09); if (i < 4) glowing(2, () => box('#ffd58a', u + 0.12, 0.12, P + 0.3, 0.05, 0.86, 0.05)); } bikes(-2.85, P + 0.05, 9);
     for (let i = 0; i < 2; i++) box('#e4e1d8', 1.6, 0, F + 0.62 - i * 0.18, 1.3, 0.05 + i * 0.05, 0.4);
   }
   function engineering5(x, z) {
@@ -321,7 +319,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     // the planted bank and the wide stairs
     const B = F + 1.25; faces([[[-0.1, 0.62, F + 0.44], [-0.1, 0.02, B], [2.5, 0.02, B]], [[-0.1, 0.62, F + 0.44], [2.5, 0.02, B], [2.5, 0.62, F + 0.44]]], '#9cc168'); faces([[[2.5, 0.62, F + 0.44], [2.5, 0.02, B], [2.5, 0.02, F + 0.44]]], '#86aa57'); for (let i = 0; i < 26; i++) { const t = rnd(), u = rnd() * 2.4, y = 0.62 - t * 0.6, q = F + 0.44 + t * 0.81; stroke([[u - 0.04, y + 0.11, q], [u, y, q], [u + 0.05, y + 0.12, q]], 0.6); }
     for (let i = 0; i < 9; i++) { box('#e4dfd4', -0.62, 0, F + 1.2 - i * 0.11, 0.9, 0.07 + i * 0.07, 0.11); } for (const s of [-1, 1]) slabUp([[0, 0], [0.09, 0], [0.09, 0.8], [0, 0.8]].map(([a, b]) => [a - 0.665 + s * 0.52, b]), 0.09, '#d5cfc2'); for (const s of [-1, 1]) stroke([[-0.62 + s * 0.46, 0.34, F + 1.24], [-0.62 + s * 0.46, 0.96, F + 0.3]], 0.8);
-    person(-0.75, F + 1.5, '#3b4a63'); person(-0.45, F + 1.55, '#e2a13b'); bikes(-2.3, F + 0.7, 3);
+    bikes(-2.3, F + 0.7, 3);
   }
   function glassBridge(x0, x1, z, y) { // the glazed walkway that joins them, up on a concrete column
     const L = x1 - x0, n = round(L / 0.2); at((x0 + x1) / 2, z); box('#a9dbe4', 0, y, 0, L, 1.1, 1.3); box('#ffffff', 0, y + 1.1, 0, L, 0.12, 1.5); box('#dfe5e6', 0, y + 1.22, 0, L, 0.05, 1.2); box('#ffffff', 0, y - 0.2, 0, L, 0.2, 1.46);
@@ -355,7 +353,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     cloth([[-0.27, -0.5], [0.27, -0.5], [0.5, -3.6], [0, -4.25], [-0.5, -3.6]], '#ff4fa6', 0.02); cloth([[-0.34, 0], [0.34, 0], [0.24, -0.56], [-0.24, -0.56]], '#ff2f93', 0.08); for (const k of [0.9, 1.45, 2, 2.55, 3.1]) stroke([[-1.08 - 0.23 - k * 0.07, 5.55 - k, tz + 0.12], [-1.08 + 0.23 + k * 0.07, 5.55 - k - 0.32, tz + 0.12]], 0.5); for (const s of [-1, 1]) stroke([[-1.08 + s * 0.3, 5.55, tz + 0.05], [-1.08 + s * 0.42, 5.74, tz - 0.1]], 0.6);
     // plant and aerials on the roofs, and life at the foot of it
     louvres(1.9, 5.28, -0.8, 1.8, 0.4, 1.7); box('#b9ab97', 0.7, 5.28, -1, 0.6, 0.26, 0.8); louvres(-2.6, 4.45, -0.8, 0.9, 0.3, 1); for (const u of [-0.95, -0.7, -0.5]) { stroke([[u, 6.63, 0], [u, 7.15, 0]], 0.7); stroke([[u - 0.08, 7.05, 0], [u + 0.08, 7.05, 0]], 0.6); }
-    for (let i = 0; i < 3; i++) box('#dcd3c4', 0.68, 0, F + 0.5 - i * 0.16, 0.95, 0.05 + i * 0.05, 0.3); box('#b9ab97', 2.6, 0, F + 0.35, 1.5, 0.22, 0.24); person(0.5, F + 0.95, '#2d3b55'); person(2.3, F + 0.75, '#c9544a'); person(2.9, F + 0.72, '#4f8f8b'); bikes(-3.3, F - 0.2, 4);
+    for (let i = 0; i < 3; i++) box('#dcd3c4', 0.68, 0, F + 0.5 - i * 0.16, 0.95, 0.05 + i * 0.05, 0.3); box('#b9ab97', 2.6, 0, F + 0.35, 1.5, 0.22, 0.24); bikes(-3.3, F - 0.2, 4);
   }
   function davisCentre(x, z) { // from photographs: a long wall of glass that curves over into the roof, big teal ducts looping over it, a red steel gateway and a low concrete pavilion
     at(x, z, 0, 0, 1.12); const W = 10.2, D = 5, F = D / 2 - 0.3, V = 2.9, r = 1.75, H = V + r, N = 24, w = W / N, teal = '#12938f', red = '#ec2418', yellow = '#ffc400', pink = '#ff9d98', stone = '#e6d9c6', glass = ['#86d2d8', '#62bccb', '#a6e2e0', '#4fa9bf', '#94dbd2'], smoked = ['#5f8f98', '#7a8f92', '#8f8580', '#4d7f8c'];
@@ -397,9 +395,9 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
       for (let i = 0; i < 4; i++) { const t = 0.12 + i * 0.22, u = l + 0.42 + (e - l - 0.42) * t, y = 2.45 - 0.83 * t; bar(red, [u, y, zz], [u + 0.2, 1.5, zz], 0.022); } for (const u of [l, e - 0.35, e]) cyl('#f6f3ec', u, 0, zz, 0.1, 0.12, 0.14, 12); }
     for (const [u, y] of [[l, 3.3], [l, 2.9], [l, 2.5], [l, 2.05], [l, 1.5], [e, 1.5], [door + 0.6, 1.5], [door - 0.4, 1.5]]) bar(red, [u, y, B], [u, y, G], 0.045); for (const y of [2.9, 2.45, 2.05]) bar(red, [l, y, G], [l + 0.42, y, G], 0.035); bar(red, [l - 0.78, 0, G], [l - 0.78, 4.05, G], 0.085); cyl('#f6f3ec', l - 0.78, 0, G, 0.12, 0.14, 0.2, 14);
     for (let i = 0; i < 2; i++) box('#e4e1d8', door, 0, F + 0.5 - i * 0.16, 2.6, 0.05 + i * 0.05, 0.4);
-    // the brick plaza, bicycles against the pavilion, and people on their way in
+    // the brick plaza, bicycles against the pavilion
     add(new THREE.PlaneGeometry(9.8, 1.7).rotateX(-PI / 2), '#dcb09a', 0.1, 0.02, F + 1.75); for (let i = 0; i <= 8; i++) stroke([[-4.8, 0.025, F + 0.9 + i * 0.2125], [5, 0.025, F + 0.9 + i * 0.2125]], 0.35); for (let i = 0; i <= 30; i++) stroke([[-4.8 + i * 0.3267, 0.025, F + 0.9], [-4.8 + i * 0.3267, 0.025, F + 2.6]], 0.3);
-    bikes(-4.7, F + 1.55, 8); bikes(2.3, F + 0.6, 3); bikes(4.25, F + 0.7, 2); person(-0.1, F + 1.7, '#2f6fb0'); person(0.75, F + 1.95, '#f0a531'); person(-1.75, F + 2.1, '#7a4a83'); person(3.1, F + 1.6, '#3e8b4f');
+    bikes(-4.7, F + 1.55, 8); bikes(2.3, F + 0.6, 3); bikes(4.25, F + 0.7, 2);
   }
-  return { person, panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, royThomsonHall, engineering5, engineering7, glassBridge, davisCentre, mathematics, crisp };
+  return { panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, royThomsonHall, engineering5, engineering7, glassBridge, davisCentre, mathematics, crisp };
 }

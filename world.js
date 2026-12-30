@@ -60,10 +60,10 @@ function shore(x, z) {
   const wob = sin(x * 0.45) * 0.7 + sin(z * 0.6 + x * 0.13) * 0.7;
   const bend = smooth(-30, -90, z), mid = 87.25 + 15 * bend, half = 16.75 * (1 - bend) - 1.5 * bend;
   let d = max(min(mid - half - x, 21 - z), min(x - mid - half, 5.5 - z)) + wob; // Ontario and Manhattan, the East River winding out of sight, and Brooklyn
-  d = min(d, ell(x, z, 6, 3, 19, 7.5) + wob * 0.4);              // Lake Ontario
-  d = min(d, ell(x, z, -45, 11, 4.6, 2.6) + wob * 0.2);          // goose pond
+  d = min(d, ell(x, z, 6, 7, 19, 5) + wob * 0.4);              // Lake Ontario
+  d = min(d, ell(x, z, -45, 12.5, 4.6, 2.4) + wob * 0.2);          // goose pond
   d = min(d, max(15 - 5 * smooth(53.5, 56.5, x) - z, 37 - x) + wob * 0.4);                   // harbour
-  d = max(d, disc(x, z, 9, 3.4, 2.7), disc(x, z, 13.5, 4.4, 1.9)); // Toronto Islands
+  d = max(d, disc(x, z, 9, 6.4, 2.6), disc(x, z, 13.3, 7.2, 1.8)); // Toronto Islands
   return max(d, disc(x, z, 60, 14.6, 2.9));                    // Liberty Island
 }
 
@@ -276,15 +276,17 @@ const free0 = () => !base.elements[12] && !base.elements[14], home = () => { bas
 
 /* ---------- roads ---------- */
 const roads = [
-  [2.4, '#b9a5a6', [[-66, 3], [-26, 3], [-18, -2], [-14, -8], [24, -8], [31, -2], [36, 3], [62, 3], along(-0.6)]],
+  [2.4, '#b9a5a6', [[-66, 7.3], [-26, 7.1], [-17, 0.2], [24, 0.2], [31, 1.7], [36, 5.3], [58, 5.3], along(-0.6)]],
+  [2.4, '#c6bfc4', [[-14.6, -8.4], [24, -8.4]]], // the streetcar's street
+  [1.6, '#c6bfbb', [[36.6, -3.2], [60, -3.2]]], // the taxis' avenue
   [2.4, '#b9a5a6', [along(44.4), [115, -9.6]]],
-  [1.7, '#c9a877', [[-18, -2], [-17, 8], [-7, 13.6], [18, 13.6], [30, 9], [36, 3]]],
-  [1.5, '#d9cbb8', [[44, 3], [44, 8]]],
-  [1.5, '#d9cbb8', [[-48.8, 3], [-48.8, -5]]],
-  [1.5, '#d9cbb8', [[-30.4, 3], [-30.4, -4.6]]],
-  [1.5, '#d9cbb8', [[22.4, -8], [22.4, -10]]],
-  [1.5, '#d9cbb8', [[41.5, 3], [41.5, -4]]],
-  [1.5, '#d9cbb8', [[2, -8], [2, -11]]],
+  [1.7, '#c9a877', [[-17, 0.2], [-17, 8], [-7, 13.6], [18, 13.6], [30, 9], [36, 5.3]]],
+  [1.5, '#d9cbb8', [[44, 5.3], [44, 8]]],
+  [1.5, '#d9cbb8', [[-48.8, 7.3], [-48.8, -5]]],
+  [1.5, '#d9cbb8', [[-30.4, 7.3], [-30.4, -4.6]]],
+  [1.5, '#d9cbb8', [[22.4, 0.2], [22.4, -10]]],
+  [1.5, '#d9cbb8', [[41.5, 5.3], [41.5, -4]]],
+  [1.5, '#d9cbb8', [[2, 0.2], [2, -11]]],
 ];
 function drawRoad([w, c, pts], i) {
   const y = 0.03 + i * 0.006;
@@ -322,11 +324,11 @@ const roadDist = (x, z) => {
   // Central Park pond bench
   at(32.4, -7.4); box('#7b5239', 0, 0.35, 0, 1.7, 0.1, 0.5); box('#7b5239', 0, 0.55, -0.25, 1.7, 0.45, 0.08); box('#444', -0.7, 0, 0, 0.1, 0.4, 0.4); box('#444', 0.7, 0, 0, 0.1, 0.4, 0.4); block(32.4, -7.4, 1.7, 0.5);
   // hot dog cart, subway, hydrant
-  at(44.6, 9.4); box('#dfe7ea', 0, 0.35, 0, 1.6, 0.8, 0.9); box('#d8412f', 0, 0.5, 0.46, 1.62, 0.3, 0.04); cyl('#444', -0.5, 0, 0.3, 0.25, 0.25, 0.1); cyl('#777', 0.4, 1.1, 0, 0.04, 0.04, 1.4, 6); 
+  at(43, 12.9); box('#dfe7ea', 0, 0.35, 0, 1.6, 0.8, 0.9); box('#d8412f', 0, 0.5, 0.46, 1.62, 0.3, 0.04); cyl('#444', -0.5, 0, 0.3, 0.25, 0.25, 0.1); cyl('#777', 0.4, 1.1, 0, 0.04, 0.04, 1.4, 6); 
   for (let i = 0; i < 8; i++) add(new THREE.ConeGeometry(1.2, 0.5, 8, 1, false, i * PI / 4, PI / 4), i % 2 ? '#ffffff' : '#ffc62e', 0.4, 2.65, 0);
-  block(44.6, 9.4, 1.6, 0.9);
-  at(38.6, 7); box('#2f6b52', -0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0, 0, -1, 1.7, 0.9, 0.1); box('#29323a', 0, 0.03, 0, 1.5, 0.04, 1.9);
-  for (const s of [-1, 1]) { cyl('#2f6b52', s * 0.8, 0, 1, 0.06, 0.06, 1.7, 6); glowing(2, () => ball('#8fe0a4', s * 0.8, 1.85, 1, 0.24, 2)); } block(38.6, 7, 1.8, 2);
+  block(43, 12.9, 1.6, 0.9);
+  at(38.6, 11.4); box('#2f6b52', -0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0, 0, -1, 1.7, 0.9, 0.1); box('#29323a', 0, 0.03, 0, 1.5, 0.04, 1.9);
+  for (const s of [-1, 1]) { cyl('#2f6b52', s * 0.8, 0, 1, 0.06, 0.06, 1.7, 6); glowing(2, () => ball('#8fe0a4', s * 0.8, 1.85, 1, 0.24, 2)); } block(38.6, 11.4, 1.8, 2);
   at(52, 6); cyl('#d8412f', 0, 0, 0, 0.16, 0.2, 0.6, 8); ball('#d8412f', 0, 0.62, 0, 0.17); box('#ffc62e', 0, 0.32, 0, 0.55, 0.14, 0.14); 
   build.launchPad(PAD.x, PAD.z);
   // Liberty
@@ -340,10 +342,8 @@ const roadDist = (x, z) => {
   build.cityHall(13.5, -16.4); build.nathanPhillipsSquare(13.5, -10.45);
   build.cnTower(2, -14.4); build.rogersCentre(-6.1, -14.2);
   build.royThomsonHall(6.5, -14.6);
-  // the streetcar line: rails set in the road, the wire on poles, and a stop
+  // the streetcar line: rails set in the road, and a stop
   home(); for (const z of [-8.9, -8.1]) for (const o of [0, 0.07]) stroke([[-15, 0.075, z + o], [24.4, 0.075, z + o]], 0.7); for (let x = -14.4; x < 24.4; x += 1.3) stroke([[x, 0.074, -9.05], [x, 0.074, -7.85]], 0.3);
-  for (const x of [-13.6, -2.2, 8.2, 21.4]) { at(x, -9.55); cyl('#6f7a80', 0, 0, 0, 0.05, 0.075, 3.6, 12); cyl('#6f7a80', 0, 0, 0, 0.12, 0.13, 0.3, 14); stroke([[0, 3.3, 0], [0, 3.02, 1.05]], 1.2); stroke([[0, 3.55, 0], [0, 3.05, 0.95]], 0.5); }
-  home(); for (const [a, b] of [[-13.6, -2.2], [-2.2, 8.2], [8.2, 21.4]]) stroke(Array.from({ length: 11 }, (_, k) => [a + (b - a) * k / 10, 2.98 - sin(k / 10 * PI) * 0.1, -8.5]), 0.6);
   at(-1.2, -9.7); cyl('#c9cfd1', 0, 0, 0, 0.035, 0.035, 1.7, 10); box('#ffffff', 0, 1.2, 0.02, 0.36, 0.62, 0.05); box('#d9252a', 0, 1.62, 0.025, 0.36, 0.2, 0.06); stroke([[-0.11, 1.5, 0.06], [0.11, 1.5, 0.06]], 0.7); stroke([[-0.11, 1.4, 0.06], [0.06, 1.4, 0.06]], 0.7);
   // bay-and-gable houses
   [['#c4473a', '#2c6e8a'], ['#e8a93b', '#7a2f4a'], ['#4f8f8b', '#d8412f']].forEach(([wall, door], i) => {
@@ -357,9 +357,9 @@ const roadDist = (x, z) => {
   at(22.4, -13.4); tower('#c98a5e', 0, 0, 4.2, 4, 5.2, { gx: 1, gy: 1.25, ww: 0.76, wh: 0.8, glass: '#c8dfe8', chance: 0.4 }); box('#ffffff', 0, 5.2, 0, 4.4, 0.25, 4.2);
   box('#33444f', 0, 0, 2.03, 4.2, 1.5, 0.1); plane('#ffe3a1', 0, 0.7, 2.1, 1.3, 1.3); box('#33444f', 0, 1.5, 2.15, 4.2, 0.14, 0.4);
   // green bin
-  at(19.6, -11.6); box('#3e8b4f', 0, 0, 0, 0.75, 0.95, 0.7); box('#2f6f3e', 0, 0.95, -0.1, 0.8, 0.1, 0.8); block(19.6, -11.6, 0.7, 0.7);
+  at(19.6, -5.2); box('#3e8b4f', 0, 0, 0, 0.75, 0.95, 0.7); box('#2f6f3e', 0, 0.95, -0.1, 0.8, 0.1, 0.8); block(19.6, -5.2, 0.7, 0.7);
   // island lighthouse
-  at(9, 3.6); cyl('#e9dcc6', 0, 0, 0, 0.42, 0.62, 2.5, 6); cyl('#d8412f', 0, 2.5, 0, 0.55, 0.55, 0.18, 8); glowing(1, () => cyl('#ffe3a1', 0, 2.68, 0, 0.32, 0.32, 0.5, 8)); add(new THREE.ConeGeometry(0.55, 0.5, 8), '#d8412f', 0, 3.43, 0);
+  at(9, 6.4); cyl('#e9dcc6', 0, 0, 0, 0.42, 0.62, 2.5, 6); cyl('#d8412f', 0, 2.5, 0, 0.55, 0.55, 0.18, 8); glowing(1, () => cyl('#ffe3a1', 0, 2.68, 0, 0.32, 0.32, 0.5, 8)); add(new THREE.ConeGeometry(0.55, 0.5, 8), '#d8412f', 0, 3.43, 0);
 }
 
 /* ---------- Waterloo, in autumn ---------- */
@@ -370,17 +370,15 @@ const roadDist = (x, z) => {
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
   build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
   home();
-  // the ION line: concrete ties in gravel, two rails, a wire on steel masts, and a stop
+  // the ION line: concrete ties in gravel, two rails, and a stop
   lying = true; add(new THREE.PlaneGeometry(58, 1.75).rotateX(-PI / 2), '#cdc5b8', -49, 0.036, -1); lying = false;
   for (let x = -77.6; x < -20.4; x += 0.5) box('#e4dfd4', x, 0.03, -1, 0.2, 0.05, 1.3);
   for (const z of [-1.4, -0.6]) { box('#7d6a60', -49, 0.08, z, 58, 0.07, 0.07); stroke([[-78, 0.16, z - 0.03], [-20, 0.16, z - 0.03]], 0.4); }
   for (let i = 0; i < 260; i++) { const x = -78 + rnd() * 58, z = -1 + (rnd() < 0.5 ? -1 : 1) * (0.68 + rnd() * 0.17); stroke([[x, 0.05, z], [x + 0.05, 0.05, z + 0.02]], 0.6); }
   for (const x of [-48.8, -30.4]) { box('#ded8cc', x, 0.03, -1, 1.7, 0.1, 1.9); for (const z of [-1.4, -0.6]) stroke([[x - 0.85, 0.135, z], [x + 0.85, 0.135, z]], 0.8); box('#f3c93b', x, 0.031, 0.05, 1.6, 0.03, 0.16); }
-  const masts = [-76, -66, -56, -46, -36, -26]; for (const x of masts) { cyl('#8d979d', x, 0, -2.15, 0.055, 0.075, 3.5, 12); cyl('#b9b2a8', x, 0, -2.15, 0.16, 0.18, 0.12, 14); stroke([[x, 3.1, -2.15], [x, 3.12, -0.95]], 1.4); stroke([[x, 3.42, -2.15], [x, 3.12, -1.1]], 0.6); stroke([[x, 2.85, -2.15], [x, 2.95, -1]], 0.6); block(x, -2.15, 0.2, 0.2); }
-  for (let i = 1; i < masts.length; i++) { const a = masts[i - 1], b = masts[i]; stroke(Array.from({ length: 13 }, (_, k) => [a + (b - a) * k / 12, 3.12 - sin(k / 12 * PI) * 0.16 + 0.12, -1]), 0.6); stroke([[a, 2.86, -1], [b, 2.86, -1]], 0.6); for (let k = 1; k < 8; k++) { const t = k / 8; stroke([[a + (b - a) * t, 2.86, -1], [a + (b - a) * t, 3.24 - sin(t * PI) * 0.16, -1]], 0.3); } }
   at(-24.7, -2.75); box('#dcd6ca', 0, 0, 0, 5, 0.2, 1.2); box('#f3c93b', 0, 0.2, 0.52, 5, 0.02, 0.13); for (let i = 1; i < 10; i++) stroke([[-2.5 + i * 0.5, 0.21, -0.6], [-2.5 + i * 0.5, 0.21, 0.45]], 0.3);
   box('#eef3f5', -0.4, 1.62, -0.2, 2.8, 0.09, 0.95); box('#1c6fd0', -0.4, 1.71, -0.2, 2.8, 0.06, 0.95); for (const u of [-1.7, -0.4, 0.9]) box('#59636b', u, 0.2, -0.5, 0.07, 1.42, 0.07); for (let i = 0; i < 6; i++) pane(-1.48 + i * 0.43, 0.95, -0.52, 0.39, 1.1, 0, ['#b4dce8', '#cbe8f0'][i % 2], i % 3 === 0); box('#a9744c', -0.4, 0.5, -0.25, 1.7, 0.06, 0.3); for (const u of [-1.1, 0.3]) box('#59636b', u, 0.2, -0.25, 0.05, 0.3, 0.25);
-  box('#1c6fd0', 1.85, 0.2, -0.1, 0.42, 1.75, 0.14); box('#ffffff', 1.85, 1.55, -0.02, 0.32, 0.22, 0.02); for (let i = 0; i < 4; i++) stroke([[1.72, 1.3 - i * 0.13, -0.02], [1.98, 1.3 - i * 0.13, -0.02]], 0.5); build.person(-1.2, 0.1, '#7a4a83', 0.2); build.person(1.3, 0.2, '#e2a13b', 0.2); build.person(0.6, -0.1, '#3b4a63', 0.2); block(-24.7, -2.75, 5, 1.2); home();
+  box('#1c6fd0', 1.85, 0.2, -0.1, 0.42, 1.75, 0.14); box('#ffffff', 1.85, 1.55, -0.02, 0.32, 0.22, 0.02); for (let i = 0; i < 4; i++) stroke([[1.72, 1.3 - i * 0.13, -0.02], [1.98, 1.3 - i * 0.13, -0.02]], 0.5); block(-24.7, -2.75, 5, 1.2); home();
 }
 
 /* ---------- the gateway to the university, and the New York sign (their lettering comes later) ---------- */
@@ -388,9 +386,6 @@ const GATE = [[-69.7, 1.5, 2.7], [-67.6, 1.75, 3.3], [-65.1, 2.2, 4.1]], GATE_Z 
 for (const [x, w, h] of GATE) { at(x, GATE_Z); build.panel(w, h, w * 0.24); block(x, GATE_Z, w, 0.6); }
 at(-67.3, GATE_Z); add(new THREE.CylinderGeometry(3.7, 3.8, 0.12, 40).scale(1, 1, 0.26), '#8a5a3e'); block(-67.3, GATE_Z, 7.4, 1.8);
 at(...NYC); box('#ffffff', 0, 0.36, 0, 5.2, 1.88, 0.22); box('#d9d2c6', 0, 0, 0, 5.4, 0.36, 0.6); block(...NYC, 5.4, 0.8);
-
-/* ---------- border sign ---------- */
-at(30.4, -5.6); for (const s of [-1, 1]) cyl('#777', s * 0.9, 0, 0, 0.06, 0.06, 1.6, 6); box('#ffffff', 0, 1.1, 0.02, 2.5, 1.25, 0.1); block(30.4, -5.6, 2.2, 0.3);
 
 /* ---------- trees, by season ---------- */
 const spring = ['#f4b4c2', '#f8cbd3', '#eba3b4'], fall = ['#e0812f', '#efae45', '#d2503c', '#f2c14e'], summer = ['#7fbf62', '#97cc6e', '#6cae5c'];
@@ -431,7 +426,7 @@ for (const [w, , pts] of roads.filter((q) => q[0] > 1.6)) for (let k = 1; k < pt
   for (let t = 3; t < L; t += 6.5) {
     let nx = (d - b) / L, nz = -(c - a) / L; if (nz > 0) { nx = -nx; nz = -nz; }
     const x = a + (c - a) * t / L + nx * (w / 2 + 0.75), z = b + (d - b) * t / L + nz * (w / 2 + 0.75);
-    if (!free(x, z) || roadDist(x, z) < 0.5 || (x < -27 && z < 0.1 && z > -2.4)) continue;
+    if (!free(x, z) || roadDist(x, z) < 0.5 || (x < -20 && z < 0.1 && z > -2.4)) continue;
     at(x, z); add(lampPost, '#4c5560'); add(lampHat, '#4c5560');
     glowing(1, () => ball('#fff1cf', 0, 2.72, 0, 0.22, 2)); lamps.push([x, z]); block(x, z, 0.1, 0.1);
   }
@@ -556,7 +551,6 @@ GATE.forEach(([x, w, h], i) => {
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.font = '1.55px "NY Slab"'; c.fillStyle = c.strokeStyle = '#17171a'; c.lineWidth = 0.05; c.lineJoin = 'round'; const put = (t, x) => { c.fillText(t, x, 1.42); c.strokeText(t, x, 1.42); }; put('I', 0.62); put('N', 3.02); put('Y', 4.28);
   c.fillStyle = '#ee1c2e'; c.beginPath(); c.moveTo(1.62, 1.46); c.bezierCurveTo(1.3, 1.1, 0.98, 0.9, 0.98, 0.62); c.bezierCurveTo(0.98, 0.22, 1.46, 0.14, 1.62, 0.52); c.bezierCurveTo(1.78, 0.14, 2.26, 0.22, 2.26, 0.62); c.bezierCurveTo(2.26, 0.9, 1.94, 1.1, 1.62, 1.46); c.fill();
 }); m.position.set(NYC[0], 0.42 + h / 2, NYC[1] + 0.13); painted.push(m.material); }
-{ const m = lettering('Canada | USA', '800 110px Overpass', '#173442', 0.46); m.position.set(30.4, 1.72, -5.5); scene.add(bud(m)); } // the border sign
 
 /* ---------- things that move ---------- */
 const mats = {};
@@ -607,8 +601,8 @@ for (const [name, f] of Object.entries(friendInfo)) {
 const rides = [];
 function ride(build, x, z, a, b, speed) { const g = new THREE.Group(); build(g); g.position.set(x, 0, z); scene.add(bud(g)); rides.push({ g, a, b, speed, dir: 1, v: speed }); return g; }
 const { ion, ttc, taxi } = vehicles({ part, B, Y, board });
-ride(taxi, 40, 3.55, 37.5, 56.5, 3.6).userData.turns = true; ride(taxi, 52, 2.2, 37.5, 56.5, 2.8).userData.turns = true;
-ride(ttc, -4, -8.5, -9, 4.5, 2.4); ride(ion, -40, -1, -58, -28, 2.6);
+ride(taxi, 40, -3.2, 38.4, 46.4, 2.4).userData.turns = true; ride(taxi, 54, -3.2, 50.2, 58, 2.8).userData.turns = true;
+ride(ttc, -4, -8.5, -9, 4.5, 2.4); ride(ion, -42, -1, -60, -33, 2.6);
 
 /* ---------- leaves, snow and petals ---------- */
 const NP = 260, fp = new Float32Array(NP * 3), fc = new Float32Array(NP * 3), fr = Array.from({ length: NP }, () => random());
@@ -618,7 +612,7 @@ const flakes = new THREE.Points(fg, new THREE.PointsMaterial({ size: 0.2, vertex
 const fallC = fall.map((c) => new THREE.Color(c)), springC = spring.map((c) => new THREE.Color(c)), white = new THREE.Color('#fff');
 const wrap = (p, c, r) => c - r / 2 + ((((p - c + r / 2) % r) + r) % r);
 
-/* ---------- by day: flowers, butterflies and clouds ---------- */
+/* ---------- by day: flowers and clouds ---------- */
 const bloomAt = [];
 for (let i = 0; i < 9000 && bloomAt.length < 900; i++) {
   const x = -60 + random() * 146, z = -14 + random() * 32, d = roadDist(x, z);
@@ -627,7 +621,7 @@ for (let i = 0; i < 9000 && bloomAt.length < 900; i++) {
   bloomAt.push([x, z]);
 }
 // flower beds in the paved and snowy parts
-for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [36.6, -2.4], [-1.4, -10.2], [20.3, -9.9], [-55.2, -3.7], [-45.2, -3.6], [-36.6, -3.6], [-34, -3.6]]) {
+for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [-1.4, -10.2], [20.3, -9.9], [-55.2, -3.7], [-45.2, -3.6], [-36.6, -3.6], [-34, -3.6]]) {
   if (!free(x, z)) continue;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(bud(g)); part(g, new RoundedBoxGeometry(1.7, 0.42, 0.7, 2, 0.1), '#b97a5b', 0, 0.21, 0); part(g, B(1.5, 0.05, 0.5), '#6a4a3a', 0, 0.42, 0); block(x, z, 1.5, 0.5);
   for (let i = 0; i < 13; i++) bloomAt.push([x - 0.66 + (i % 7) * 0.22, z + (i < 7 ? 0.13 : -0.13), 0.42]);
@@ -646,10 +640,6 @@ const petals = (() => { // five petals round a middle, merged into one shape
   scatter(new THREE.SphereGeometry(0.07, 7, 4).translate(0, 0.45, 0.02), pen(new THREE.MeshLambertMaterial({ color: '#f7c23c' }), 'pieces'), bloomAt, { x, matrix, root });
   scatter(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 5, 1, true).translate(0, 0.2, 0), pen(new THREE.MeshLambertMaterial({ color: '#6fa653' }), 'pieces'), bloomAt, { x, matrix, root });
 }
-const flutter = Array.from({ length: 16 }, (_, i) => {
-  const [x, z] = bloomAt[(i * 41) % bloomAt.length], g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: ['#ff9d5c', '#7fb4ff', '#ffe066', '#ffffff'][i % 4], side: THREE.DoubleSide });
-  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.15, 10).scale(1, 1.25, 1).rotateX(-PI / 2).translate(s * 0.14, 0, 0), m); g.add(w); } scene.add(bud(g)); return { g, x, z, o: i * 1.7 };
-});
 const cloudM = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fa3b5', emissiveIntensity: 0.55, fog: false });
 const clouds = Array.from({ length: 11 }, (_, i) => {
   const g = new THREE.Group(); for (const [x, y, k] of [[0, 0, 2.3], [2.2, -0.4, 1.7], [-2.3, -0.5, 1.6], [0.9, 1, 1.6], [3.9, -0.8, 1], [-3.8, -0.8, 1]]) { const m = new THREE.Mesh(S(k), cloudM); m.position.set(x, y, 0); m.scale.y = 0.72; g.add(m); }
@@ -704,14 +694,13 @@ function decor(dt) {
   stars.position.copy(eye); moon.position.set(eye.x + 34, eye.y + 22, eye.z - 150); moon.lookAt(eye); lantern.position.set(me.x, 3.9, me.z + 1.8);
   if (calm) return;
   for (const g of clouds) { g.position.x += dt * 0.35; if (g.position.x > 115) g.position.x = -95; }
-  for (const f of flutter) { const a = clock * 0.6 + f.o; f.g.position.set(f.x + sin(a) * 1.6, 0.9 + sin(a * 2.3) * 0.35, f.z + cos(a * 1.3) * 1.2); f.g.rotation.y = a; f.g.children[0].rotation.z = sin(clock * 14 + f.o) * 0.9; f.g.children[1].rotation.z = -f.g.children[0].rotation.z; }
   if (night.value) { const p = fireflies.geometry.attributes.position; flyHome.forEach(([x, y, z, o], i) => p.setXYZ(i, wrap(x + sin(clock * 0.4 + o) * 1.5, me.x, 40), y + sin(clock * 0.9 + o) * 0.4, wrap(z + cos(clock * 0.5 + o * 2) * 1.5, me.z, 26))); p.needsUpdate = true; }
 }
 
 const space = makeSpace({ scene, part, pen, light, night, soft });
 
 /* ---------- the path: one line from west to east, scrubbed back and forth ---------- */
-const LINE = [[-66, 3.2], [-60, 3.1], [-54, 3], [-43, 3.4], [-34, 3.1], [-26, 3.2], [-21.5, 0.6], [-17.6, -3.4], [-13.4, -6.7], [-4, -6.9], [6, -6.7], [15, -6.9], [22.6, -7.3], [27.4, -4.4], [31.6, -0.4], [36.4, 3.6], [41, 4.7], [49, 4.7], [56, 4.5], [61, 4], ...WALK, [112.4, -8.6], [114.4, -8.2]];
+const LINE = [[-66, 7.3], [-60, 7.2], [-54, 7.3], [-43, 7.4], [-34, 7.2], [-27, 7.1], [-22.4, 4.1], [-18, 1], [-13.4, 0.4], [-4, 0.4], [6, 0.4], [15, 0.4], [22.6, 0.3], [27.6, 0.7], [32, 2.4], [36.8, 5.2], [42, 5.5], [49, 5.4], [56, 5.3], [61, 4.4], ...WALK, [112.4, -8.6], [114.4, -8.2]];
 const track = new THREE.CatmullRomCurve3(LINE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); track.arcLengthDivisions = 800;
 const LEN = track.getLength(), END = LEN + 72; // after the walk, the last stretch is the launch
 const onTrack = (d, o = new THREE.Vector3()) => track.getPointAt(clamp(d / LEN, 0, 1), o);
@@ -834,9 +823,7 @@ function step(dt) {
     g.position.y = groundY(g.position.x, g.position.z) + gait * abs(sin(clock * 9 + p.order)) * 0.1; g.rotation.z += (gait * sin(clock * 9 + p.order) * 0.1 - g.rotation.z) * min(1, dt * 14);
   }
   for (const r of rides) {
-    const g = r.g, ahead = (me.x - g.position.x) * r.dir;
-    const wait = calm || (abs(me.z - g.position.z) < 0.9 && ahead > -0.5 && ahead < 7);
-    r.v += ((wait ? 0 : r.speed) - r.v) * min(1, dt * 6); g.position.x += r.v * r.dir * dt;
+    const g = r.g; r.v += ((calm ? 0 : r.speed) - r.v) * min(1, dt * 6); g.position.x += r.v * r.dir * dt;
     if (g.position.x > r.b) r.dir = -1; if (g.position.x < r.a) r.dir = 1;
     if (g.userData.turns) g.rotation.y += ((r.dir < 0 ? PI : 0) - g.rotation.y) * min(1, dt * 5);
   }
