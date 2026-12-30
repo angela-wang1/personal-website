@@ -79,8 +79,9 @@ nav{position:fixed;left:50%;bottom:clamp(6px,1.8vh,18px);translate:-50% 0;width:
 #loading{position:fixed;inset:0;z-index:5;background:var(--paper);display:grid;place-content:center;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .loading #loading{opacity:1;visibility:visible;transition:none}
 #loading circle{fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round;opacity:.16;transform-origin:center}
-#loading circle+circle{opacity:1;stroke-dasharray:1 1;animation:circle 1.9s cubic-bezier(.6,0,.3,1) infinite}
-@keyframes circle{0%{stroke-dashoffset:1;transform:rotate(-90deg)}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-1;transform:rotate(-30deg)}}
+#loading circle+circle{opacity:1;stroke-dasharray:.28 1}
+#loading svg{animation:circle 1.3s linear infinite;will-change:transform}
+@keyframes circle{to{transform:rotate(1turn)}}
 
 .flat{overflow:auto}.flat::before,.flat::after{display:none}
 .flat canvas,.flat nav,.flat #mode,.flat #caption{display:none}

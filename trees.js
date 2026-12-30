@@ -1,4 +1,4 @@
-// Trees that grow: a trunk that forks into limbs, branches and twigs, with single leaves at the ends. A few of each kind are grown once and then planted many times.
+// Round, leafy trees: a short trunk under a full crown of single leaves, and spruces for the snow. A few of each kind are made once and then planted many times.
 import * as THREE from './vendor/three.module.min.js';
 const { PI, sin, cos, min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 
@@ -27,44 +27,45 @@ export default function trees(light) { // light: fewer leaves, for phones
     }
     for (const q of [at, l, tip]) s.put(q, normal, c); const d = c.clone().multiplyScalar(0.9); for (const q of [at, tip, r]) s.put(q, normal, d);
   }
-  const bend = (d, spread, roll) => { const a = V(1, 0, 0).cross(d).lengthSq() > 0.01 ? V(1, 0, 0).cross(d).normalize() : V(0, 0, 1); return d.clone().applyAxisAngle(a, spread).applyAxisAngle(d, roll).normalize(); };
-
-  function broadleaf({ height = 1.15, spread = 0.6, reach = 0.8, forks = 4, levels = 3, bark = '#7d6350', leaves = 9, size = 0.24, wide = 0.075, lift = 0.12, snow = false, far = false }) {
-    const wood = sheet(), green = sheet(), tips = [];
-    (function grow(p, d, len, r, level) {
-      const joints = level < 2 && !far ? 3 : 2, pts = [p.clone()], q = p.clone(), dir = d.clone();
-      for (let i = 1; i <= joints; i++) { q.addScaledVector(dir, len / joints); pts.push(q.clone()); dir.add(V(some(-0.16, 0.16), lift * 0.5, some(-0.16, 0.16))).normalize(); }
-      const end = level >= levels, thin = end ? 0.009 : r * 0.66; limb(wood, pts, r, thin, far ? 3 : level ? (level > 1 ? 3 : 5) : 7, bark, snow);
-      if (!level) for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + some(0, 0.5); if (!far) limb(wood, [p.clone().add(V(0, 0.22, 0)), p.clone().add(V(cos(a) * r * 1.9, -0.02, sin(a) * r * 1.9))], r * 0.62, r * 0.2, 4, bark); } // roots
-      if (end) { tips.push([pts, dir]); return; }
-      const n = level ? (far ? 2 : 3) : forks, roll = some(0, 6);
-      for (let i = 0; i < n; i++) grow(i && level ? pts[joints - 1].clone().lerp(q, some(0.2, 1)) : q, bend(dir, (level ? some(0.4, 0.85) : some(0.75, 1.15)) * spread * (level === 0 && !i ? 0.35 : 1.15), roll + i / n * PI * 2 + some(-0.4, 0.4)).add(V(0, lift, 0)).normalize(), len * reach * some(0.8, 1.1), r * (level ? 0.6 : 0.58), level + 1);
-    })(V(0, -0.03, 0), V(some(-0.05, 0.05), 1, some(-0.05, 0.05)).normalize(), height, height * 0.105, 0);
-    const mid = tips.reduce((a, [pts]) => a.add(pts[pts.length - 1]), V()).multiplyScalar(1 / tips.length), out = max(...tips.map(([pts]) => pts[pts.length - 1].distanceTo(mid)));
-    for (const [pts, dir] of tips) for (let i = 0; i < leaves; i++) {
-      const at = pts[0].clone().lerp(pts[pts.length - 1], some(0.15, 1.08)), d = V(some(-1, 1), some(-0.75, 0.7), some(-1, 1)).add(dir.clone().multiplyScalar(0.7)).normalize(); at.addScaledVector(d, size * 0.35);
-      const from = at.clone().sub(mid), deep = min(1, from.length() / out); leaf(green, at, d, size * some(0.75, 1.25), wide * some(0.8, 1.2), from.normalize().addScaledVector(d, 0.35).add(V(0, 0.25, 0)).normalize(), tint('#ffffff', 0.76 + deep * 0.24 + some(-0.1, 0.1)), !far);
+  // a short trunk under a full round crown: soft mounds of foliage, covered in single leaves that lie over each other like shingles
+  function broadleaf({ trunk = 0.75, round = 1.25, squash = 0.86, mounds = 7, bark = '#7d6350', leaves = 520, size = 0.24, wide = 0.085, snow = false, far = false }) {
+    const wood = sheet(), green = sheet(), H = round * squash, mid = V(0, trunk + H * 0.82, 0), r = round * 0.115, lean = V(some(-0.08, 0.08), 0, some(-0.08, 0.08));
+    limb(wood, [V(0, -0.03, 0), V(0, 0.16, 0), V(lean.x, trunk * 0.7, lean.z), V(lean.x * 2, trunk + H * 0.5, lean.z * 2)], r * 1.35, r * 0.6, far ? 5 : 8, bark);
+    if (!far) for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + some(0, 0.6), o = V(cos(a), 0, sin(a)); limb(wood, [V(lean.x, trunk * 0.72, lean.z), o.clone().multiplyScalar(round * 0.26).setY(trunk + H * 0.16), o.clone().multiplyScalar(round * 0.5).setY(trunk + H * 0.5)], r * 0.55, r * 0.25, 5, bark); }
+    // one big mound in the middle and smaller ones around it, kept close so the whole stays round
+    const lobes = [[mid, round * 0.84]]; for (let i = 0; i < mounds; i++) { const a = i * 2.4 + some(-0.3, 0.3), y = 0.75 - 1.25 * (i + 0.5) / mounds, w = Math.sqrt(1 - y * y); lobes.push([mid.clone().add(V(cos(a) * w * round * 0.52, y * H * 0.56, sin(a) * w * round * 0.52)), round * some(0.46, 0.56)]); }
+    const shade = (at, k = 1) => { const t = min(1, max(0, (at.y - mid.y) / H * 0.5 + 0.5)); return snow && rnd() < t * t * 1.1 ? tint('#ffffff', 0.98) : (snow ? tint('#7f9f86') : tint('#ffffff')).multiplyScalar((0.72 + t * 0.28) * k); }; // darker underneath
+    const out = (at, c) => at.clone().sub(c).normalize().multiplyScalar(0.55).add(at.clone().sub(mid).normalize().multiplyScalar(0.6)).add(V(0, 0.15, 0)).normalize();
+    for (const [c, R] of lobes) { // what is behind the leaves
+      const g = new THREE.IcosahedronGeometry(1, far ? 1 : 2), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const at = V().fromBufferAttribute(q, i).multiply(V(R, R * squash, R)).multiplyScalar(0.95).add(c); s0(at, c); } g.dispose();
     }
-    return { wood: wood.geometry(), leaf: leaves ? green.geometry() : null };
+    function s0(at, c) { const t = min(1, max(0, (at.y - mid.y) / H * 0.5 + 0.5)); green.put(at, out(at, c), (snow ? tint('#7f9f86').lerp(tint('#ffffff'), t * 0.6) : tint('#ffffff')).multiplyScalar(0.64 + t * 0.24)); }
+    for (let n = 0, tries = 0; n < leaves && tries < leaves * 6; tries++) {
+      const [c, R] = lobes[tries % lobes.length], y = some(-1, 1), a = some(0, PI * 2), w = Math.sqrt(1 - y * y), u = V(cos(a) * w, y, sin(a) * w), at = u.clone().multiply(V(R, R * squash, R)).add(c);
+      if (lobes.some(([d, Q]) => d !== c && at.clone().sub(d).divide(V(Q, Q * squash, Q)).length() < 0.93)) continue; n++;
+      const d = V(some(-1, 1), some(-1, 0.45), some(-1, 1)); d.addScaledVector(u, -d.dot(u)).normalize().addScaledVector(u, some(0.12, 0.5)).normalize();
+      leaf(green, at.addScaledVector(d, -size * 0.4), d, size * some(0.75, 1.2), wide * some(0.85, 1.2), out(at, c), shade(at, some(0.88, 1.06)), true);
+    }
+    return { wood: wood.geometry(), leaf: green.geometry() };
   }
   function spruce(far) { // whorls of drooping boughs, each fringed with needles, a little snow lying on top
-    const wood = sheet(), green = sheet(), H = 3.9, rows = far ? 9 : 13; limb(wood, [V(0, -0.03, 0), V(0, H * 0.5, 0), V(0, H, 0)], 0.12, 0.012, far ? 4 : 6, '#6d5646');
+    const wood = sheet(), green = sheet(), H = 3.3, rows = far ? 10 : 14; limb(wood, [V(0, -0.03, 0), V(0, H * 0.5, 0), V(0, H, 0)], 0.12, 0.012, far ? 4 : 6, '#6d5646');
     for (let i = 0; i < rows; i++) {
-      const t = i / rows, y = 0.5 + t * (H - 0.6), L = (1 - t) ** 0.85 * 1.2 + 0.12, n = far ? 6 : 8;
+      const t = i / rows, y = 0.42 + t * (H - 0.55), L = Math.sqrt(1 - t * t) * (0.72 + 0.28 * min(1, t * 5)) * 1.12 + 0.1, n = far ? 7 : 10;
       for (let k = 0; k < n; k++) {
         const a = k / n * PI * 2 + i * 0.7 + some(-0.15, 0.15), l = L * some(0.85, 1.1), o = V(cos(a), 0, sin(a)), on = (u) => V(o.x * l * u, y - l * 0.34 * u + l * 0.12 * u * u, o.z * l * u), side = V(-o.z, 0, o.x), m = far ? 4 : 6; limb(wood, [on(0), on(0.95)], 0.022, 0.006, 3, '#6d5646');
-        for (let j = 0; j <= m; j++) for (const s of j === m ? [0] : [-1, 1]) { const u = 0.16 + j / m * 0.78, white = rnd() < 0.34; leaf(green, on(u), o.clone().multiplyScalar(0.75).addScaledVector(side, s * 0.8).add(V(0, some(-0.35, 0.02), 0)).normalize(), (far ? 0.42 : 0.33) * (1.1 - u * 0.4) * min(1, l + 0.35), far ? 0.075 : 0.05, V(o.x * 0.6, 0.8, o.z * 0.6).normalize(), white ? tint('#f4f8fa') : tint(['#4d7a5c', '#5b8a66', '#416b52'][(i + j + k) % 3])); }
+        for (let j = 0; j <= m; j++) for (const s of j === m ? [0] : [-1, 1]) { const u = 0.16 + j / m * 0.78, white = rnd() < 0.34; leaf(green, on(u), o.clone().multiplyScalar(0.75).addScaledVector(side, s * 0.8).add(V(0, some(-0.35, 0.02), 0)).normalize(), (far ? 0.46 : 0.36) * (1.1 - u * 0.4) * min(1, l + 0.35), far ? 0.12 : 0.085, V(o.x * 0.6, 0.8, o.z * 0.6).normalize(), white ? tint('#f4f8fa') : tint(['#4d7a5c', '#5b8a66', '#416b52'][(i + j + k) % 3]), true); }
       }
     }
     for (let i = 0; i < 4; i++) leaf(green, V(0, H - 0.2, 0), V(cos(i * 1.6) * 0.25, 1, sin(i * 1.6) * 0.25).normalize(), 0.3, 0.03, UP, tint('#5b8a66'));
     return { wood: wood.geometry(), leaf: green.geometry() };
   }
   const k = light ? 0.7 : 1, L = (n) => Math.round(n * k), S = 1 / Math.sqrt(k), sorts = {
-    maple: [{ height: 1.15, leaves: L(17) }, { height: 1.3, spread: 0.52, leaves: L(17) }, { height: 1.05, spread: 0.68, forks: 5, reach: 0.78, leaves: L(14) }].map((o) => ({ ...o, size: 0.23 * S, wide: 0.08 * S })),
-    cherry: [{ height: 0.95, spread: 0.8, lift: 0.05, forks: 5, reach: 0.88, leaves: L(16) }, { height: 1, spread: 0.74, lift: 0.08, forks: 4, reach: 0.9, leaves: L(19) }].map((o) => ({ ...o, bark: '#6b5049', size: 0.17 * S, wide: 0.075 * S })),
-    bare: [{ height: 1.1, leaves: 0, snow: true, spread: 0.55, reach: 0.82 }, { height: 1.2, leaves: 0, snow: true, spread: 0.65 }].map((o) => ({ ...o, bark: '#75645a' })),
+    maple: [{}, { round: 1.35, squash: 0.92, trunk: 0.8 }, { round: 1.4, squash: 0.78, mounds: 8, trunk: 0.7 }],
+    cherry: [{ round: 1.35, squash: 0.74, mounds: 8 }, { round: 1.25, squash: 0.8 }].map((o) => ({ ...o, bark: '#6b5049', size: 0.19, wide: 0.085, leaves: 620 })),
+    bare: [{ round: 1.15 }, { round: 1.25, squash: 0.92 }].map((o) => ({ ...o, bark: '#75645a', snow: true })),
   }, grown = {};
-  for (const [name, list] of Object.entries(sorts)) { grown[name] = list.map(broadleaf); grown[name + 'Far'] = [broadleaf({ ...list[0], far: true, leaves: list[0].leaves && 24, size: 0.34, wide: 0.13 })]; }
+  for (const [name, list] of Object.entries(sorts)) { grown[name] = list.map((o) => broadleaf({ ...o, leaves: L(o.leaves || 520), size: (o.size || 0.24) * S, wide: (o.wide || 0.085) * S })); grown[name + 'Far'] = [broadleaf({ ...list[0], far: true, mounds: 5, leaves: L(110), size: 0.36, wide: 0.14 })]; }
   grown.spruce = [spruce(false)]; grown.spruceFar = [spruce(true)];
   return grown;
 }

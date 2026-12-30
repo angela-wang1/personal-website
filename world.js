@@ -151,18 +151,22 @@ const inkMat = new THREE.ShaderMaterial({
     }`,
   fragmentShader: `uniform float night; varying vec3 vInk; void main(){ gl_FragColor = vec4(mix(vec3(.022, .02, .024), vec3(.62, .6, .66), night), clamp(vInk.y + .5 - abs(vInk.x), 0., 1.) * vInk.z * mix(.9, .7, night)); }`,
 });
+// the world is cut into slices from west to east, so that whatever is out of view, or not drawn yet, costs nothing
+const CUTS = [-70, -45, -28, -10, 8, 28, 45, 62, 90], slice = (x) => { const k = CUTS.findIndex((c) => x < c); return k < 0 ? CUTS.length : k; }, slices = [];
+const inSlices = (mesh, west) => { slices.push([mesh, west]); scene.add(mesh); };
 function inkStrokes() {
-  const zones = [[], [], []];
+  const zones = Array.from({ length: CUTS.length + 1 }, () => []);
   for (const { x, list } of strokes.values()) {
     const top = max(0.5, ...list.map(([p]) => p[0].y)); list.forEach((q) => (q.k = min(q[0][0].y, q[0].at(-1).y) / top + rnd() * 0.22)); list.sort((a, b) => a.k - b.k);
     const long = list.length < 12 ? 0.45 : 0.2; // how much of the time one stroke takes
-    list.forEach(([p, w], i) => { const o = i / list.length * (1 - long), n = p.length - 1; for (let j = 0; j < n; j++) zones[x < -17 ? 0 : x < 28 ? 1 : 2].push([p[j], p[j + 1], x, o + long * j / n, o + long * (j + 1) / n, w]); });
+    list.forEach(([p, w], i) => { const o = i / list.length * (1 - long), n = p.length - 1; for (let j = 0; j < n; j++) zones[slice(x)].push([p[j], p[j + 1], x, o + long * j / n, o + long * (j + 1) / n, w]); });
   }
   for (const z of zones) {
+    if (!z.length) continue;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = z.length;
     const set = (n, k, f) => g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(z.flatMap(f)), k)); set('from', 3, (q) => q[0].toArray()); set('to', 3, (q) => q[1].toArray()); set('when', 4, (q) => q.slice(2));
     const box = new THREE.Box3(); for (const q of z) box.expandByPoint(q[0]).expandByPoint(q[1]); g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(g, inkMat); m.renderOrder = 5; scene.add(m);
+    const m = new THREE.Mesh(g, inkMat); m.renderOrder = 5; inSlices(m, z.reduce((a, q) => min(a, q[2]), 1e3));
   }
   strokes.clear();
 }
@@ -430,12 +434,14 @@ for (const [w, , pts] of roads.filter((q) => q[0] > 1.6)) for (let k = 1; k < pt
   }
 }
 
-const still = new THREE.BufferGeometry();
-still.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-still.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-still.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-still.setAttribute('root', new THREE.Float32BufferAttribute(R, 4));
-still.setAttribute('glow', new THREE.Float32BufferAttribute(G, 1));
+const cuts = CUTS.map(() => []); cuts.push([]); for (let t = 0; t < P.length / 9; t++) cuts[slice(R[t * 12 + 3])].push(t); // which triangles go in which slice
+const stills = cuts.filter((c) => c.length).map((c) => {
+  const g = new THREE.BufferGeometry(); let west = 1e3; for (const t of c) west = min(west, R[t * 12 + 3]);
+  for (const [name, from, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['root', R, 4], ['glow', G, 1]]) {
+    const out = new Float32Array(c.length * k * 3); c.forEach((t, i) => { for (let j = 0; j < k * 3; j++) out[i * k * 3 + j] = from[t * k * 3 + j]; }); g.setAttribute(name, new THREE.BufferAttribute(out, k));
+  }
+  return [g, west];
+});
 const stillMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 stillMat.onBeforeCompile = (sh) => {
   sh.uniforms.night = night;
@@ -444,17 +450,15 @@ stillMat.onBeforeCompile = (sh) => {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += night * (vGlow > 11.5 || (vGlow > 1.5 && vGlow < 5.) ? vColor.rgb * 1.1 : vGlow > 10.5 || (vGlow > .5 && vGlow < 5.) ? vec3(1.35, .74, .27) : vec3(0.));');
 };
 stillMat.userData.kinds = true; pen(stillMat, 'pieces');
-const stillMesh = new THREE.Mesh(still, stillMat); stillMesh.customDepthMaterial = shade;
-// many copies of one shape, split by city so that places out of view cost nothing
+// many copies of one shape
 function scatter(geo, material, items, place, shadow) { // place.open: too fine to catch shadows itself
-  const zone = (x) => (x < -22 ? 0 : x < 29 ? 1 : 2);
-  for (let k = 0; k < 3; k++) {
-    const here = items.map((p, i) => [p, i]).filter(([p]) => zone(place.x(p)) === k); if (!here.length) continue;
+  for (let k = 0; k <= CUTS.length; k++) {
+    const here = items.map((p, i) => [p, i]).filter(([p]) => slice(place.root(p, 0)[3]) === k); if (!here.length) continue;
     const g = geo.clone(), q = new THREE.InstancedMesh(g, material, here.length); q.castShadow = !!shadow; q.receiveShadow = !place.open; q.renderOrder = place.order || 0;
     here.forEach(([p, i], j) => { q.setMatrixAt(j, place.matrix(p, i)); if (place.color) q.setColorAt(j, place.color(p, i)); });
     if (place.glow) g.setAttribute('glow', new THREE.InstancedBufferAttribute(new Float32Array(here.map(([p]) => place.glow(p))), 1));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(new Float32Array(here.flatMap(([p, i]) => place.root(p, i))), 4)); q.customDepthMaterial = shade;
-    q.computeBoundingSphere(); scene.add(q);
+    q.computeBoundingSphere(); inSlices(q, here.reduce((a, [p, i]) => min(a, place.root(p, i)[3]), 1e3));
   }
 }
 {
@@ -476,8 +480,7 @@ function scatter(geo, material, items, place, shadow) { // place.open: too fine 
   for (const { wood, leaf, at: list } of grove.values()) { const place = { x: (t) => t[0], matrix: ([x, z, r, k]) => at(x, z, r, 0, k), root: (t) => [t[0], 1.8 * t[3], t[1], treeAt(t)] }; scatter(wood, bark, list, place, true); if (leaf) scatter(leaf, leafy, list, { ...place, open: true, color: (t) => tint(t[4]) }, true); }
   home();
 }
-stillMesh.castShadow = stillMesh.receiveShadow = true;
-scene.add(stillMesh);
+for (const [g, west] of stills) { const m = new THREE.Mesh(g, stillMat); m.customDepthMaterial = shade; m.castShadow = m.receiveShadow = true; inSlices(m, west); }
 
 /* ---------- lines on the ground: shores ---------- */
 base.identity(); root = null;
@@ -597,12 +600,12 @@ function poseCat(sw) {
 }
 
 // friends to collect, also modelled in Blender (see tools/friends.py)
-const pals = {};
+const pals = {}, palsIn = [];
 for (const [name, f] of Object.entries(friendInfo)) {
   const g = new THREE.Group(); g.position.set(f.x, 0, f.z); scene.add(bud(g)); pals[name] = { g, f, on: false, order: 0 };
-  new GLTFLoader().loadAsync(`./models/${name}.glb`).then(({ scene: m }) => {
+  palsIn.push(new GLTFLoader().loadAsync(`./models/${name}.glb`).then(({ scene: m }) => {
     m.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.add(bud(m));
-  }).catch((e) => console.error(`The ${name} did not load`, e));
+  }).catch((e) => console.error(`The ${name} did not load`, e)));
 }
 
 const rides = [];
@@ -805,7 +808,7 @@ function step(dt) {
   const u = clamp((me.s - LEN) / (END - LEN), 0, 1), wide = smooth(0.12, 0.36, u), up = smooth(0.42, 0.78, u), lead = smooth(0.2, 5, me.s), tallView = camera.aspect < 1; // u: how far through the launch
   dusk.value = smooth(0.4, 0.53, u); beyond.value = smooth(0.5, 0.68, u); theme(); // night falls on the way up, then the sky runs out
   space.ship.visible = drawnAt(PAD.x) > 0.3; space.update(u, clock, tallView, calm, camera.position); space.carry(hero, u, hero.position.clone()); $('#beyond').classList.toggle('on', u > 0.82);
-  reached = max(reached, -200 + (me.x + 21 + 200) * lead + smooth(0.05, 0.3, u) * 180); wash.value = max(wash.value, smooth(-60, LEN * 0.45, me.s)); sketchOn(dt);
+  reached = max(reached, -200 + (me.x + 21 + 200) * lead + smooth(0.05, 0.3, u) * 180); for (const [m, west] of slices) m.visible = west < reached + 2; wash.value = max(wash.value, smooth(-60, LEN * 0.45, me.s)); sketchOn(dt);
 
   for (const n in pals) {
     const p = pals[n], g = p.g, on = me.s >= p.meet;
@@ -896,9 +899,33 @@ const post = new THREE.Scene().add(screen2);
 function draw() {
   renderer.setRenderTarget(shot); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post, camera);
 }
-function size() { renderer.setPixelRatio(min(devicePixelRatio, phone ? 1.6 : 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); snap = true;
-  const w = renderer.domElement.width, h = renderer.domElement.height; shot.setSize(w, h); res.value.set(w, h); }
+// how sharp the picture is: never more dots than a laptop can fill in time, and fewer still if frames turn out slow
+let sharp = 1, seen = 0, spent = 0, before = 0;
+const ratio = () => max(min(devicePixelRatio, phone ? 1.6 : 2, Math.sqrt((phone ? 1.6e6 : 3.4e6) / (innerWidth * innerHeight))) * sharp, min(1, devicePixelRatio, Math.sqrt(3.4e6 / (innerWidth * innerHeight))));
+function fit() { renderer.setPixelRatio(ratio()); renderer.setSize(innerWidth, innerHeight, false); const w = renderer.domElement.width, h = renderer.domElement.height; shot.setSize(w, h); res.value.set(w, h); }
+function size() { fit(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); snap = true; }
 addEventListener('resize', size); size();
-let prev = 0;
-renderer.setAnimationLoop((t) => { const dt = min(0.05, (t - prev) / 1000 || 0.016); prev = t; step(dt); draw(); });
-catIn.then(() => requestAnimationFrame(() => requestAnimationFrame(window.ready))); // lift the loading screen once the cat has been drawn
+function pace(ms) { // every 40 frames: if they came slower than about 45 a second, draw fewer dots, unless the last cut did not help
+  if (ms > 250 || sharp < 0.5) return; spent += ms; if (++seen < 40) return;
+  const mean = spent / seen; seen = spent = 0; if (mean < 22) { before = 0; return; }
+  if (before && mean > before * 0.93) { sharp = sharp / 0.8; before = 0; fit(); pace = () => {}; return; }
+  const was = ratio(); before = mean; sharp *= 0.8; if (ratio() < was) fit(); else pace = () => {};
+}
+
+// everything is sent to the graphics card behind the loading circle, a little at a time so the circle keeps turning; otherwise each new place would stall the first scroll through it
+const frame = () => new Promise((r) => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); // a hidden tab gets no frames
+async function warm() {
+  const things = [], put = []; const set = (o, k, v) => { put.push([o, k, o[k]]); o[k] = v; };
+  scene.traverse((o) => { if (!o.visible) set(o, 'visible', true); if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { things.push(o); if (o.frustumCulled) set(o, 'frustumCulled', false); } });
+  try {
+    renderer.setRenderTarget(shot); await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 15000))]);
+    for (const o of things) o.layers.set(1);
+    for (let i = 0; i < things.length; i += 12) { const some = things.slice(i, i + 12); for (const o of some) o.layers.set(0); renderer.shadowMap.needsUpdate = true; draw(); for (const o of some) o.layers.set(1); await frame(); }
+  } finally { for (const o of things) o.layers.set(0); for (const [o, k, v] of put.reverse()) o[k] = v; }
+}
+let prev = 0, odd = false;
+await catIn; await Promise.race([Promise.all(palsIn), new Promise((r) => setTimeout(r, 10000))]);
+step(0.016); await warm(); snap = true;
+renderer.shadowMap.autoUpdate = false; // shadows are redrawn every other frame, which nobody can see
+renderer.setAnimationLoop((t) => { const ms = t - prev, dt = min(0.05, ms / 1000 || 0.016); if (prev) pace(ms); prev = t; step(dt); renderer.shadowMap.needsUpdate = odd = !odd; draw(); });
+await frame(); await frame(); window.ready(); // lift the loading screen
