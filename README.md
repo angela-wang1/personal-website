@@ -21,6 +21,6 @@ A password screen keeps casual visitors out while the site is unfinished, and ea
 
 Run it locally with `python3 -m http.server`, then open http://localhost:8000.
 
-Building data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps](https://overturemaps.org), under the ODbL.
+Building, pond, creek and road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps](https://overturemaps.org), under the ODbL.
 
-Fonts, all under the SIL Open Font License: Playfair Display, Overpass, Montserrat (only the letters on the Waterloo sign) and `ny-slab`, a renamed cut of Cutive by The Cutive Project Authors holding only the letters on the New York sign.
+Fonts, all under the SIL Open Font License: Playfair Display, Overpass and Montserrat (only the letters on the Waterloo sign).
