@@ -10,6 +10,7 @@ A password screen keeps casual visitors out while the site is unfinished, and ea
 - `monuments.js`: the landmarks (Empire State, Chrysler, New York Times Building, CN Tower, Rogers Centre, City Hall, Times Square, Engineering 7 and more), built from their real proportions
 - `bridge.js`: the Brooklyn Bridge and the Statue of Liberty
 - `skyline.js`: what stands behind each city
+- `trees.js`: grows the trees, branch by branch and leaf by leaf
 - `vehicles.js`: the ION train, the TTC streetcar and the taxis
 - `city.js`: footprints and heights of the real buildings around them, made by `tools/city.py`
 - `world.js`: the 3D map, characters and controls and the day and night lighting (three.js, copy in `vendor/`), the pen strokes, and the paper and colour pass at the end of the file

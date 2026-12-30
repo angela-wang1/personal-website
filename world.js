@@ -7,6 +7,7 @@ import monuments from './monuments.js';
 import makeSpace, { PAD } from './space.js';
 import landmarks, { groundY, WALK, along } from './bridge.js';
 import skyline from './skyline.js';
+import trees from './trees.js';
 import vehicles, { LIT } from './vehicles.js';
 
 const $ = (s) => document.querySelector(s);
@@ -74,10 +75,6 @@ const free = (x, z) => {
   return !blocks.some((b) => x > b[0] && x < b[1] && z > b[2] && z < b[3]);
 };
 
-/* ---------- pieces modelled in Blender (see tools/scenery.py) ---------- */
-const scenery = {};
-await new GLTFLoader().loadAsync('./models/scenery.glb').then((m) => m.scene.traverse((o) => { if (o.isMesh) scenery[o.name] = o; })).catch((e) => console.error('The scenery did not load', e));
-
 /* ---------- the drawing: the world is always there at full size, and the pen catches up with it ---------- */
 const CELLS = 640, WEST = -200, SPAN = 440, DRAW = 2.8; // progress of the drawing in thin slices from west to east; seconds to draw one
 const done = new Float32Array(CELLS), prog = new THREE.DataTexture(done, CELLS, 1, THREE.RedFormat, THREE.FloatType); prog.needsUpdate = true;
@@ -112,9 +109,10 @@ function pen(m, how = 'loose') {
         float n = .5 + .25 * sin(vAt.x * 1.3 + vAt.y * .9 + sin(vAt.z * 1.7 + vAt.y * 2.1)) + .25 * sin(vAt.y * 2.7 - vAt.x * 2.1 + vAt.z), colour = smoothstep(0., .45, (p - .5) * 2.4 - n * .7), line = smoothstep(0., .3, p);
         ${how !== 'ground' ? 'line = smoothstep(0., .06, min(1., p * 1.7) * 1.06 - (atan(vPen.x, vPen.y) / 6.28319 + .5));' : ''}
         ${how === 'pieces' && m.vertexColors && m.userData.kinds ? 'if (vGlow < -.5) colour *= mix(.1, .5, night); if (vGlow < 5.) line = 0.;' : ''}
+        ${m.userData.faint ? 'line *= .2;' : ''}
         ${m.transparent ? 'gl_FragColor.a *= colour;' : 'gl_FragColor.rgb = mix(vec3(1. - night), gl_FragColor.rgb, colour); gl_FragColor.a = line;'}`);
   };
-  m.customProgramCacheKey = () => 'pen' + how + !!m.transparent + !!m.userData.kinds + before.toString();
+  m.customProgramCacheKey = () => 'pen' + how + !!m.transparent + !!m.userData.kinds + !!m.userData.faint + before.toString();
   return m;
 }
 const shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // no shadow until a piece has some colour
@@ -195,17 +193,6 @@ function add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 const box = (c, x, y, z, w, h, d, ry = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, 0, ry);
 const cyl = (c, x, y, z, r1, r2, h, n = 10) => add(new THREE.CylinderGeometry(r1, r2, h, max(n, 20)), c, x, y + h / 2, z);
 const ball = (c, x, y, z, r, d = 3) => add(new THREE.IcosahedronGeometry(r, d), c, x, y, z);
-function model(...names) { // a Blender piece, standing on the current spot
-  for (const name of names) {
-    const o = scenery[name]; if (!o) continue;
-    const g = o.geometry.toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, own = o.material.name === 'glow' ? 12 : 10; o.geometry.computeBoundingBox(); const mid = [...o.geometry.boundingBox.getCenter(v).applyMatrix4(base).toArray(), root[0]];
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(base); P.push(v.x, v.y, v.z); R.push(...mid);
-      v.fromBufferAttribute(n, i).transformDirection(base); N.push(v.x, v.y, v.z);
-      col.setRGB(c.getX(i), c.getY(i), c.getZ(i)).lerp(rose, 0.06); C.push(col.r, col.g, col.b); G.push(own);
-    }
-  }
-}
 const panes = new Set(['#ffe3a1', '#54707f', '#c8dfe8', '#b9d8ea', '#6d6a68']), glazing = [];
 const pane = (x, y, z, w, h, ry = 0, c = '#3f4a55', lit = rnd() < 0.36) => { // one small window of a monument: dark by day, and some of them lit by night
   const m = new THREE.Matrix4().compose(pos.set(x, y, z), quat.setFromEuler(eul.set(0, ry, 0)), new THREE.Vector3(w, h, 1)).premultiply(base);
@@ -390,17 +377,18 @@ at(...NYC); box('#ffffff', 0, 0.36, 0, 5.2, 1.88, 0.22); box('#d9d2c6', 0, 0, 0,
 /* ---------- trees, by season ---------- */
 const spring = ['#f4b4c2', '#f8cbd3', '#eba3b4'], fall = ['#e0812f', '#efae45', '#d2503c', '#f2c14e'], summer = ['#7fbf62', '#97cc6e', '#6cae5c'];
 const winterW = (x, z) => smooth(-22, -14, x) * smooth(29, 22, x) * smooth(9, -1, z) * smooth(-70, -52, z);
-const grove = { pine: [], crownA: [], crownB: [], trunk: [] };
+const grown = trees(phone), grove = new Map(); // which tree stands where, by kind
 function tree(x, z, s = 1) {
   if (!free(x, z)) return;
   if (x < -24 && z > -7 && z < 0.5) return; // nor in front of the campus
   if (z > 11 && x > -58 && x < -42) return; // an open view of the Davis Centre across the pond
-  if (z > 3 && z < 13 && (x < -24 || x > 34)) return; // nothing tall between the camera and the path
+  if (z > 3 && z < (x < -24 ? 18.6 : 13) && (x < -24 || x > 34)) return; // nothing tall between the camera and the path
   for (let k = 0.5; k < 6; k += 0.5) if (roadDist(x, z - k) < 1.7) return; // keep the view of the path clear
   const w = winterW(x, z), r = rnd() * 6;
-  const set = x < -23 ? fall : x > 29 ? spring : summer;
-  if (w > 0.5) grove.pine.push([x, z, r, s, '#ffffff']);
-  else { const c = set[floor(rnd() * set.length)]; grove[rnd() < 0.5 ? 'crownA' : 'crownB'].push([x, z, r, s, c]); grove.trunk.push([x, z, r, s, '#ffffff']); }
+  const set = x < -23 ? fall : x > 29 && x < 102 ? spring : summer, pick = rnd(), other = rnd(), far = z < -21 ? 'Far' : '';
+  const kind = (w > 0.5 ? (pick < 0.55 ? 'spruce' : 'bare') : set === spring && pick < 0.7 ? 'cherry' : 'maple') + far, list = grown[kind], key = kind + floor(other * list.length);
+  if (!grove.has(key)) grove.set(key, { ...list[floor(other * list.length)], at: [] });
+  grove.get(key).at.push([x, z, r, s, w > 0.5 ? '#ffffff' : kind.startsWith('maple') && set === spring ? summer[floor(other * 30) % 3] : set[floor(pick * 40) % set.length]]);
   block(x, z, 0.1, 0.1);
 }
 [[30, -9, 1.2], [33.8, -10, 1.3], [35.2, -7.4, 1], [31.6, -12.4, 1.4], [34.8, -13, 1.1], [29, -6.6, 1], [35.6, -4, 0.9], [42, 6.4, 0.9], [46, 9.4, 1], [54.4, 6.6, 0.9], [54.6, 10, 1], [40, 11.6, 1],
@@ -448,11 +436,11 @@ stillMat.onBeforeCompile = (sh) => {
 stillMat.userData.kinds = true; pen(stillMat, 'pieces');
 const stillMesh = new THREE.Mesh(still, stillMat); stillMesh.customDepthMaterial = shade;
 // many copies of one shape, split by city so that places out of view cost nothing
-function scatter(geo, material, items, place, shadow) {
+function scatter(geo, material, items, place, shadow) { // place.open: too fine to catch shadows itself
   const zone = (x) => (x < -22 ? 0 : x < 29 ? 1 : 2);
   for (let k = 0; k < 3; k++) {
     const here = items.map((p, i) => [p, i]).filter(([p]) => zone(place.x(p)) === k); if (!here.length) continue;
-    const g = geo.clone(), q = new THREE.InstancedMesh(g, material, here.length); q.castShadow = !!shadow; q.receiveShadow = true;
+    const g = geo.clone(), q = new THREE.InstancedMesh(g, material, here.length); q.castShadow = !!shadow; q.receiveShadow = !place.open;
     here.forEach(([p, i], j) => { q.setMatrixAt(j, place.matrix(p, i)); if (place.color) q.setColorAt(j, place.color(p, i)); });
     if (place.glow) g.setAttribute('glow', new THREE.InstancedBufferAttribute(new Float32Array(here.map(([p]) => place.glow(p))), 1));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(new Float32Array(here.flatMap(([p, i]) => place.root(p, i))), 4)); q.customDepthMaterial = shade;
@@ -471,8 +459,11 @@ function scatter(geo, material, items, place, shadow) {
   const pane = new THREE.PlaneGeometry(1, 1);
   const x = (p) => p.m.elements[12], matrix = (p) => p.m, root = (p) => [p.root[0], p.m.elements[13], p.root[1], p.root[0]];
   scatter(pane, paneMat, glazing, { x, matrix, color: (p) => p.c, glow: (p) => p.g, root });
-  const bark = pen(new THREE.MeshLambertMaterial({ vertexColors: true }), 'pieces'), born = new Map(), treeAt = (t) => { const k = t[0] + ',' + t[1]; if (!born.has(k)) born.set(k, plantAt(t[0])); return born.get(k); };
-  for (const [name, list] of Object.entries(grove)) if (scenery[name]) scatter(scenery[name].geometry, bark, list, { x: (t) => t[0], matrix: ([x, z, r, k]) => at(x, z, r, 0, k), color: (t) => tint(t[4]), root: (t) => [t[0], 1.5 * t[3], t[1], treeAt(t)] }, true);
+  const bark = pen(new THREE.MeshLambertMaterial({ vertexColors: true }), 'pieces'), leafy = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); leafy.userData.faint = true;
+  leafy.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * mix(.24, .05, night);').replace('#include <common>', '#include <common>\nuniform float night;'); }; // light comes through leaves, from either side
+  pen(leafy, 'pieces');
+  const born = new Map(), treeAt = (t) => { const k = t[0] + ',' + t[1]; if (!born.has(k)) born.set(k, plantAt(t[0])); return born.get(k); };
+  for (const { wood, leaf, at: list } of grove.values()) { const place = { x: (t) => t[0], matrix: ([x, z, r, k]) => at(x, z, r, 0, k), root: (t) => [t[0], 1.8 * t[3], t[1], treeAt(t)] }; scatter(wood, bark, list, place, true); if (leaf) scatter(leaf, leafy, list, { ...place, open: true, color: (t) => tint(t[4]) }, true); }
   home();
 }
 stillMesh.castShadow = stillMesh.receiveShadow = true;
@@ -612,34 +603,7 @@ const flakes = new THREE.Points(fg, new THREE.PointsMaterial({ size: 0.2, vertex
 const fallC = fall.map((c) => new THREE.Color(c)), springC = spring.map((c) => new THREE.Color(c)), white = new THREE.Color('#fff');
 const wrap = (p, c, r) => c - r / 2 + ((((p - c + r / 2) % r) + r) % r);
 
-/* ---------- by day: flowers and clouds ---------- */
-const bloomAt = [];
-for (let i = 0; i < 9000 && bloomAt.length < 900; i++) {
-  const x = -60 + random() * 146, z = -14 + random() * 32, d = roadDist(x, z);
-  if (d < 0.35 || d > 5 || !free(x, z) || winterW(x, z) > 0.2 || sin(x * 0.9) + sin(z * 1.3 + x * 0.4) < 0.35) continue;
-  if ((x > 37 && x < 74 && z < 11 && z > -6) || x > 101) continue; // pavement
-  bloomAt.push([x, z]);
-}
-// flower beds in the paved and snowy parts
-for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [-1.4, -10.2], [20.3, -9.9], [-55.2, -3.7], [-45.2, -3.6], [-36.6, -3.6], [-34, -3.6]]) {
-  if (!free(x, z)) continue;
-  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(bud(g)); part(g, new RoundedBoxGeometry(1.7, 0.42, 0.7, 2, 0.1), '#b97a5b', 0, 0.21, 0); part(g, B(1.5, 0.05, 0.5), '#6a4a3a', 0, 0.42, 0); block(x, z, 1.5, 0.5);
-  for (let i = 0; i < 13; i++) bloomAt.push([x - 0.66 + (i % 7) * 0.22, z + (i < 7 ? 0.13 : -0.13), 0.42]);
-}
-const petals = (() => { // five petals round a middle, merged into one shape
-  const pp = [], nn = [];
-  for (let i = 0; i < 5; i++) { const g = new THREE.SphereGeometry(0.1, 7, 4).scale(1, 0.4, 0.75).translate(0.115, 0, 0).rotateZ(0.25).rotateY(i * PI * 0.4).toNonIndexed(); pp.push(...g.attributes.position.array); nn.push(...g.attributes.normal.array); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); return g.rotateX(0.45).translate(0, 0.42, 0);
-})();
-{
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), hues = ['#ffffff', '#ff8fb0', '#ffd34f', '#b79bf0', '#ff7f66'].map((c) => new THREE.Color(c));
-  const birth = bloomAt.map(([x, , y]) => (y ? x + 3 : plantAt(x))), root = ([x, z, y = 0], i) => [x, y + 0.4, z, birth[i]];
-  const turns = bloomAt.map(() => [0.8 + random() * 0.6, random() * 1.4 - 0.7, random()]), x = (p) => p[0];
-  const matrix = ([x, z, y = 0], i) => m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, turns[i][1], 0)), new THREE.Vector3().setScalar(turns[i][0]));
-  scatter(petals, pen(new THREE.MeshLambertMaterial(), 'pieces'), bloomAt, { x, matrix, root, color: ([x, z], i) => hues[floor(abs(sin(x * 0.35) * 2.5 + sin(z * 0.5) * 2.5 + turns[i][2])) % 5] }, !phone);
-  scatter(new THREE.SphereGeometry(0.07, 7, 4).translate(0, 0.45, 0.02), pen(new THREE.MeshLambertMaterial({ color: '#f7c23c' }), 'pieces'), bloomAt, { x, matrix, root });
-  scatter(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 5, 1, true).translate(0, 0.2, 0), pen(new THREE.MeshLambertMaterial({ color: '#6fa653' }), 'pieces'), bloomAt, { x, matrix, root });
-}
+/* ---------- by day: clouds ---------- */
 const cloudM = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fa3b5', emissiveIntensity: 0.55, fog: false });
 const clouds = Array.from({ length: 11 }, (_, i) => {
   const g = new THREE.Group(); for (const [x, y, k] of [[0, 0, 2.3], [2.2, -0.4, 1.7], [-2.3, -0.5, 1.6], [0.9, 1, 1.6], [3.9, -0.8, 1], [-3.8, -0.8, 1]]) { const m = new THREE.Mesh(S(k), cloudM); m.position.set(x, y, 0); m.scale.y = 0.72; g.add(m); }
