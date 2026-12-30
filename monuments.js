@@ -7,6 +7,7 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
   // flat faces and sharp edges, so that the pen finds every one of them
   const crisp = (g, c, ...o) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); g.type = 'Crisp'; add(g, c, ...o); };
   const slab = (pts, h, c, y = 0) => crisp(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-PI / 2), c, 0, y, 0);
+  const slabUp = (pts, d, c, y = 0) => crisp(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))), { depth: d, bevelEnabled: false }), c, 0, y, -d / 2);
   const faces = (list, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(2), 3)); crisp(g, c); };
   const grown = (pts, k) => pts.map(([x, z]) => [x * k, z * k]);
   // one wall: x, y, z is the middle of its foot and ry the way it faces. Bays of windows run between stone piers, floor by floor.
@@ -228,6 +229,9 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.62, y0 + sin(t) * 2.5, 0.63]; }), 1.1); stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.4, y0 + sin(t) * 2.3, 0.63]; }), 0.5);
   }
 
+  function panel(w, h, rise) { // a black board with a slanted top
+    slabUp([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h - rise]], 0.2, '#26262b', 0.12);
+  }
   // Engineering 5 and 7: every floor is a row of wide, shallow glass pyramids
   function pyramids(map, w, cols, rows, y0, rh, warm = 0) {
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
@@ -321,5 +325,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
     box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
   }
-  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering5, engineering7, glassBridge, davisCentre, mathematics, rezOne, crisp };
+  return { panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering5, engineering7, glassBridge, davisCentre, mathematics, rezOne, crisp };
 }

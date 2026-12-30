@@ -55,7 +55,7 @@ const ell = (x, z, cx, cz, rx, rz) => (hypot((x - cx) / rx, (z - cz) / rz) - 1) 
 const disc = (x, z, cx, cz, r) => r - hypot(x - cx, z - cz);
 function shore(x, z) {
   const wob = sin(x * 0.45) * 0.7 + sin(z * 0.6 + x * 0.13) * 0.7;
-  let d = min(x + 67, 71.5 - x, z + 25, 21 - z) + wob;
+  let d = min(x + 74, 71.5 - x, z + 25, 21 - z) + wob;
   d = min(d, ell(x, z, 6, 3, 19, 7.5) + wob * 0.4);              // Lake Ontario
   d = min(d, ell(x, z, -45, 11, 4.6, 2.6) + wob * 0.2);          // goose pond
   d = min(d, max(15 - z, 37 - x) + wob * 0.4);                   // harbour
@@ -272,7 +272,7 @@ const free0 = () => !base.elements[12] && !base.elements[14], home = () => { bas
 
 /* ---------- roads ---------- */
 const roads = [
-  [2.4, '#b9a5a6', [[-57, 3], [-26, 3], [-18, -2], [-14, -8], [24, -8], [31, -2], [36, 3], [64, 3]]],
+  [2.4, '#b9a5a6', [[-66, 3], [-26, 3], [-18, -2], [-14, -8], [24, -8], [31, -2], [36, 3], [64, 3]]],
   [1.7, '#c9a877', [[-18, -2], [-17, 8], [-7, 13.6], [18, 13.6], [30, 9], [36, 3]]],
   [1.5, '#d9cbb8', [[44, 3], [44, 12.6], [56, 12.6]]],
   [1.5, '#d9cbb8', [[-48.8, 3], [-48.8, -5]]],
@@ -318,9 +318,9 @@ const roadDist = (x, z) => {
   // Central Park pond bench
   at(32.4, -7.4); box('#7b5239', 0, 0.35, 0, 1.7, 0.1, 0.5); box('#7b5239', 0, 0.55, -0.25, 1.7, 0.45, 0.08); box('#444', -0.7, 0, 0, 0.1, 0.4, 0.4); box('#444', 0.7, 0, 0, 0.1, 0.4, 0.4); block(32.4, -7.4, 1.7, 0.5);
   // hot dog cart, subway, hydrant
-  at(48.5, 9); box('#dfe7ea', 0, 0.35, 0, 1.6, 0.8, 0.9); box('#d8412f', 0, 0.5, 0.46, 1.62, 0.3, 0.04); cyl('#444', -0.5, 0, 0.3, 0.25, 0.25, 0.1); cyl('#777', 0.4, 1.1, 0, 0.04, 0.04, 1.4, 6); 
+  at(44.6, 9.4); box('#dfe7ea', 0, 0.35, 0, 1.6, 0.8, 0.9); box('#d8412f', 0, 0.5, 0.46, 1.62, 0.3, 0.04); cyl('#444', -0.5, 0, 0.3, 0.25, 0.25, 0.1); cyl('#777', 0.4, 1.1, 0, 0.04, 0.04, 1.4, 6); 
   for (let i = 0; i < 8; i++) add(new THREE.ConeGeometry(1.2, 0.5, 8, 1, false, i * PI / 4, PI / 4), i % 2 ? '#ffffff' : '#ffc62e', 0.4, 2.65, 0);
-  block(48.5, 9, 1.6, 0.9);
+  block(44.6, 9.4, 1.6, 0.9);
   at(38.6, 7); box('#2f6b52', -0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0.8, 0, 0, 0.1, 0.9, 2); box('#2f6b52', 0, 0, -1, 1.7, 0.9, 0.1); box('#29323a', 0, 0.03, 0, 1.5, 0.04, 1.9);
   for (const s of [-1, 1]) { cyl('#2f6b52', s * 0.8, 0, 1, 0.06, 0.06, 1.7, 6); glowing(2, () => ball('#8fe0a4', s * 0.8, 1.85, 1, 0.24, 2)); } block(38.6, 7, 1.8, 2);
   at(52, 6); cyl('#d8412f', 0, 0, 0, 0.16, 0.2, 0.6, 8); ball('#d8412f', 0, 0.62, 0, 0.17); box('#ffc62e', 0, 0.32, 0, 0.55, 0.14, 0.14); 
@@ -372,6 +372,12 @@ const roadDist = (x, z) => {
   // rail line
   for (const z of [-1.3, -0.7]) box('#77706d', -43, 0.05, z, 32, 0.08, 0.09); for (let x = -58.6; x < -27; x += 0.6) box('#8a6a50', x, 0.02, -1, 0.2, 0.05, 1);
 }
+
+/* ---------- the gateway to the university, and the New York sign (their lettering comes later) ---------- */
+const GATE = [[-69.7, 1.5, 2.7], [-67.6, 1.75, 3.3], [-65.1, 2.2, 4.1]], GATE_Z = -1.6, NYC = [50.4, 10.2];
+for (const [x, w, h] of GATE) { at(x, GATE_Z); build.panel(w, h, w * 0.24); block(x, GATE_Z, w, 0.6); }
+at(-67.3, GATE_Z); add(new THREE.CylinderGeometry(3.7, 3.8, 0.12, 40).scale(1, 1, 0.26), '#8a5a3e'); block(-67.3, GATE_Z, 7.4, 1.8);
+at(...NYC); box('#ffffff', 0, 0.36, 0, 5.2, 1.88, 0.22); box('#d9d2c6', 0, 0, 0, 5.4, 0.36, 0.6); block(...NYC, 5.4, 0.8);
 
 /* ---------- border sign ---------- */
 at(30.4, -5.6); for (const s of [-1, 1]) cyl('#777', s * 0.9, 0, 0, 0.06, 0.06, 1.6, 6); box('#ffffff', 0, 1.1, 0.02, 2.5, 1.25, 0.1); block(30.4, -5.6, 2.2, 0.3);
@@ -464,7 +470,7 @@ scene.add(stillMesh);
 
 /* ---------- lines on the ground: shores, ripples ---------- */
 base.identity(); root = null;
-for (let i = -69; i < 90; i += 0.5) for (let j = -27; j < 23; j += 0.5) { // trace the shore through a grid
+for (let i = -76; i < 90; i += 0.5) for (let j = -27; j < 23; j += 0.5) { // trace the shore through a grid
   const q = [[i, j], [i + 0.5, j], [i + 0.5, j + 0.5], [i, j + 0.5]], d = q.map(([x, z]) => shore(x, z) + 0.1), cross = [];
   for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; if (d[k] > 0 !== d[n] > 0) { const t = d[k] / (d[k] - d[n]); cross.push([q[k][0] + (q[n][0] - q[k][0]) * t, -0.36, q[k][1] + (q[n][1] - q[k][1]) * t]); } }
   if (cross.length === 2) stroke(cross, 0.9);
@@ -475,7 +481,7 @@ inkStrokes();
 /* ---------- ground and water ---------- */
 let deepSea;
 {
-  const W = 168, H = 58, g = new THREE.PlaneGeometry(W, H, 336, 116).rotateX(-PI / 2).translate(8, 0, -2);
+  const W = 212, H = 58, g = new THREE.PlaneGeometry(W, H, 424, 116).rotateX(-PI / 2).translate(-14, 0, -2);
   const p = g.attributes.position, c = new Float32Array(p.count * 3), k = new THREE.Color(), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), d = shore(x, z), n = sin(x * 0.8 + z * 0.5) * sin(z * 0.9 - x * 0.3);
@@ -498,7 +504,7 @@ let deepSea;
 }
 
 /* ---------- lettering ---------- */
-await Promise.race([Promise.all([document.fonts.load('italic 400 40px "Playfair Display"'), document.fonts.load('800 40px Overpass')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([Promise.all([document.fonts.load('italic 400 40px "Playfair Display"'), document.fonts.load('800 40px Overpass'), document.fonts.load('800 40px Montserrat', 'UW'), document.fonts.load('40px "NY Slab"', 'NY')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 function lettering(text, font, color, h) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font;
   c.width = x.measureText(text).width + 24; c.height = 150; x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 80);
@@ -506,9 +512,32 @@ function lettering(text, font, color, h) {
   return new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 const painted = [];
-const words = (t, x, z, h, c, y = 0.06) => { const m = lettering(t, 'italic 400 120px "Playfair Display"', c, h); m.rotation.x = -PI / 2; m.position.set(x, y, z); scene.add(bud(m)); painted.push(m.material); };
-words('New York', 50.6, 9, 3.4, '#b5533f'); words('Toronto', 1, -5.7, 2.5, '#3b6f8c'); words('Waterloo', -49.5, 6.6, 2.8, '#a8501f');
-words('Lake Ontario', -1.5, 6.6, 2.6, '#ffffff', -0.36);
+// a flat sign drawn by hand on a canvas, w by h units, to stand in front of its board
+function board(w, h, paint, px = 240) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * px; c.height = h * px; x.scale(px, px); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; paint(x);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(bud(m)); return m;
+}
+// the gateway at the main entrance of the University of Waterloo: three black panels with slanted tops, over perforated gold
+GATE.forEach(([x, w, h], i) => {
+  const rise = w * 0.24, m = board(w, h, (c) => {
+    const band = (a, b) => { c.beginPath(); c.moveTo(0.09, a); c.lineTo(w - 0.09, a - rise); c.lineTo(w - 0.09, b - (b > h - 0.2 ? 0 : rise)); c.lineTo(0.09, b); c.closePath(); };
+    const top = rise + 0.1, k0 = top + h * 0.14, k1 = top + h * (0.14 + 0.34); c.fillStyle = '#ffd21f';
+    for (const [a, b] of [[top, k0], [k1, h - 0.14]]) { band(a, b); c.save(); c.clip(); c.fillRect(0, 0, w, h); c.fillStyle = '#7d6a1c'; for (let r = 0; r < h / 0.075; r++) for (let q = 0; q < w / 0.085 + 1; q++) { c.beginPath(); c.arc((q + (r % 2) / 2) * 0.085, r * 0.075, 0.021, 0, 7); c.fill(); } c.fillStyle = '#ffd21f'; c.restore(); }
+    if (i < 2) return;
+    const y = (k0 + k1) / 2 - rise / 2, s = w * 0.74; c.fillStyle = '#ffffff'; // the wordmark and the shield
+    const fit = (t, size, yy, wide) => { c.font = `800 ${size}px Montserrat`; const k = wide / c.measureText(t).width; c.save(); c.translate(w / 2, yy); c.scale(k, k); c.fillText(t, 0, 0); c.restore(); };
+    fit('UNIVERSITY OF', 1, y - 0.36, s * 0.86); fit('WATERLOO', 1, y - 0.04, s);
+    const S = (g) => { c.beginPath(); c.moveTo(w / 2 - g, y + 0.05); c.lineTo(w / 2 + g, y + 0.05); c.lineTo(w / 2 + g, y + 0.05 + g * 1.1); c.quadraticCurveTo(w / 2 + g, y + 0.05 + g * 2, w / 2, y + 0.05 + g * 2.5); c.quadraticCurveTo(w / 2 - g, y + 0.05 + g * 2, w / 2 - g, y + 0.05 + g * 1.1); c.closePath(); }, g = 0.24;
+    S(g); c.fillStyle = '#ffd86b'; c.fill(); c.save(); c.clip(); c.lineWidth = 0.075; for (const [o, col] of [[0, '#ffffff'], [0.075, '#1c1c20'], [0.15, '#ffffff']]) { c.strokeStyle = col; c.beginPath(); c.moveTo(w / 2 - g - 0.1, y + 0.44 + o); c.lineTo(w / 2, y + 0.23 + o); c.lineTo(w / 2 + g + 0.1, y + 0.44 + o); c.stroke(); } c.fillStyle = '#d5342a'; for (const [a, b] of [[-0.13, 0.13], [0.13, 0.13], [0, 0.5]]) { c.beginPath(); c.ellipse(w / 2 + a, y + b, 0.045, 0.06, 0.3, 0, 7); c.fill(); c.fillRect(w / 2 + a - 0.06, y + b - 0.01, 0.11, 0.025); } c.restore();
+    c.lineWidth = 0.02; c.strokeStyle = '#1c1c20'; S(g); c.stroke();
+  }); m.position.set(x, h / 2 + 0.12, GATE_Z + 0.12);
+});
+// I love New York, after Milton Glaser
+{ const w = 5, h = 1.75, m = board(w, h, (c) => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.font = '1.55px "NY Slab"'; c.fillStyle = c.strokeStyle = '#17171a'; c.lineWidth = 0.05; c.lineJoin = 'round'; const put = (t, x) => { c.fillText(t, x, 1.42); c.strokeText(t, x, 1.42); }; put('I', 0.62); put('N', 3.02); put('Y', 4.28);
+  c.fillStyle = '#ee1c2e'; c.beginPath(); c.moveTo(1.62, 1.46); c.bezierCurveTo(1.3, 1.1, 0.98, 0.9, 0.98, 0.62); c.bezierCurveTo(0.98, 0.22, 1.46, 0.14, 1.62, 0.52); c.bezierCurveTo(1.78, 0.14, 2.26, 0.22, 2.26, 0.62); c.bezierCurveTo(2.26, 0.9, 1.94, 1.1, 1.62, 1.46); c.fill();
+}); m.position.set(NYC[0], 0.42 + h / 2, NYC[1] + 0.13); painted.push(m.material); }
 { const m = lettering('Canada | USA', '800 110px Overpass', '#173442', 0.46); m.position.set(30.4, 1.72, -5.5); scene.add(bud(m)); } // the border sign
 
 /* ---------- things that move ---------- */
@@ -669,7 +698,7 @@ function decor(dt) {
 const space = makeSpace({ scene, part, pen, light, night, soft });
 
 /* ---------- the path: one line from west to east, scrubbed back and forth ---------- */
-const LINE = [[-60, 3.2], [-54, 3], [-43, 3.4], [-34, 3.1], [-26, 3.2], [-21.5, 0.6], [-17.6, -3.4], [-13.4, -6.7], [-4, -6.9], [6, -6.7], [15, -6.9], [22.6, -7.3], [27.4, -4.4], [31.6, -0.4], [36.4, 3.6], [41, 4.7], [49, 4.7], [56, 4.5], [60, 4], [62.6, 3.6]];
+const LINE = [[-66, 3.2], [-60, 3.1], [-54, 3], [-43, 3.4], [-34, 3.1], [-26, 3.2], [-21.5, 0.6], [-17.6, -3.4], [-13.4, -6.7], [-4, -6.9], [6, -6.7], [15, -6.9], [22.6, -7.3], [27.4, -4.4], [31.6, -0.4], [36.4, 3.6], [41, 4.7], [49, 4.7], [56, 4.5], [60, 4], [62.6, 3.6]];
 const track = new THREE.CatmullRomCurve3(LINE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); track.arcLengthDivisions = 800;
 const LEN = track.getLength(), END = LEN + 72; // after the walk, the last stretch is the launch
 const onTrack = (d, o = new THREE.Vector3()) => track.getPointAt(clamp(d / LEN, 0, 1), o);
