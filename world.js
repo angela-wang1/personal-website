@@ -277,7 +277,6 @@ const roads = [
   [1.5, '#d9cbb8', [[44, 3], [44, 12.6], [56, 12.6]]],
   [1.5, '#d9cbb8', [[-48.8, 3], [-48.8, -5]]],
   [1.5, '#d9cbb8', [[-30.4, 3], [-30.4, -4.6]]],
-  [1.5, '#d9cbb8', [[-21.8, 0], [-21.8, -4.6]]],
   [1.5, '#d9cbb8', [[22.4, -8], [22.4, -10]]],
   [1.5, '#d9cbb8', [[41.5, 3], [41.5, -4]]],
   [1.5, '#d9cbb8', [[2, -8], [2, -11]]],
@@ -366,7 +365,7 @@ const roadDist = (x, z) => {
   const spots = { 'Engineering 3': [-43.8, -14.4, 0.032, 0.13], 'Engineering 6': [-27.4, -10.4, 0.05, 0.28, { floors: 0.9 }],
     'Dana Porter Library': [-55.6, 13.6, 0.045, 0.15, { floors: 0.4 }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08] };
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
-  build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5); build.rezOne(-21.8, -8.4);
+  build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
   at(-24.6, -3.6); box('#7b8a92', 0, 0, 0, 1.6, 0.06, 0.8); for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.32, 0.04, 6, 16), ['#d8412f', '#2f6fb0', '#2b2f36', '#ffc62e'][i], -0.6 + i * 0.4, 0.38, 0, 0, PI / 2); block(-24.6, -3.6, 1.6, 0.8);
   home();
   // rail line
@@ -704,10 +703,10 @@ const LEN = track.getLength(), END = LEN + 72; // after the walk, the last stret
 const onTrack = (d, o = new THREE.Vector3()) => track.getPointAt(clamp(d / LEN, 0, 1), o);
 const whereX = (x) => { let a = 0, b = LEN; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (onTrack(m).x < x) a = m; else b = m; } return a; };
 
-/* ---------- footprints: each animal leaves its own wherever it walks, and they fade after a few seconds ---------- */
+/* ---------- footprints: each animal leaves its own wherever it walks, at most ten pairs in all. They fade as the animals walk on, and after a few seconds ---------- */
 const LANE = { goose: 0.7, raccoon: -0.7, bear: 0, pigeon: 0.95 }; // how far to the side of the cat each one walks
 const beside = (d, lane, o) => { onTrack(d, o); if (lane) { const t = track.getTangentAt(clamp(d / LEN, 0, 1)); o.x -= t.z * lane; o.z += t.x * lane; } return o; };
-const prints = {}, now = { value: 0 }, KEEP = 360;
+const prints = {}, now = { value: 0 }, walked = { value: 0 }, laid = { pairs: 0 }, KEEP = 120, SHOWN = 10;
 let stamp = () => {};
 {
   const flat = (...shapes) => { const p = []; for (const [g, x = 0, z = 0, a = 0, kx = 1, kz = 1] of shapes) { const q = g.toNonIndexed().scale(kx, kz, 1).rotateZ(-a).translate(x, z, 0).rotateX(-PI / 2).scale(1, 1, -1).attributes.position; for (let i = 0; i < q.count; i += 3) for (const k of [0, 2, 1]) p.push(q.getX(i + k), 0, q.getZ(i + k)); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); };
@@ -723,11 +722,11 @@ let stamp = () => {};
   const gait = { cat: { feet: 4, stride: 2, apart: 0.27, hind: [0.52, 0.9, 0.9] }, goose: { feet: 2, stride: 1.15, apart: 0.17 }, raccoon: { feet: 4, stride: 2, apart: 0.24, hind: [0.52, 0.95, 1.3] }, bear: { feet: 4, stride: 2.6, apart: 0.4, hind: [0.8, 0.9, 1.35] }, pigeon: { feet: 2, stride: 0.7, apart: 0.11 } };
   const ink = new THREE.MeshBasicMaterial({ color: '#4f4137', transparent: true, depthWrite: false, side: THREE.DoubleSide, ...keepAlpha });
   ink.onBeforeCompile = (sh) => {
-    sh.uniforms.now = now; sh.uniforms.night = night; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float born; uniform float now; varying float vLeft;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeft = .9 * (1. - smoothstep(2.5, 5., now - born)); if (vLeft <= 0.) transformed *= 0.;');
+    sh.uniforms.now = now; sh.uniforms.walked = walked; sh.uniforms.night = night; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 born; uniform float now, walked; varying float vLeft;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvLeft = .42 * (1. - smoothstep(2., 4.5, now - born.x)) * clamp(1. - (walked - born.y) / ${SHOWN}., 0., 1.); if (vLeft <= 0.) transformed *= 0.;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeft; uniform float night;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.62, .6, .86), night); gl_FragColor.a *= vLeft;');
   };
   for (const [name, g] of Object.entries(gait)) {
-    const geo = shapes[name], born = new THREE.InstancedBufferAttribute(new Float32Array(KEEP).fill(-99), 1); geo.setAttribute('born', born);
+    const geo = shapes[name], born = new THREE.InstancedBufferAttribute(new Float32Array(KEEP * 2).fill(-99), 2); geo.setAttribute('born', born);
     const mesh = new THREE.InstancedMesh(geo, ink, KEEP); mesh.frustumCulled = false; scene.add(mesh); prints[name] = { ...g, mesh, born, next: 0, left: g.stride / 4, side: 1, x: null, z: null };
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), k = new THREE.Vector3(), SIZE = 1.35;
@@ -736,11 +735,11 @@ let stamp = () => {};
     const dx = x - t.x, dz = z - t.z, L = hypot(dx, dz); if (L < 0.02) return;
     const ux = dx / L, uz = dz / L, a = Math.atan2(ux, uz), bird = t.feet === 2; let d = t.left;
     for (; d <= L; d += t.stride / 2) {
-      t.side = -t.side;
+      t.side = -t.side; laid.pairs += t.feet / 4;
       for (let f = 0; f < t.feet / 2; f++) {
         const back = f ? t.hind[0] : 0, out = t.side * (t.apart + (f ? 0.03 : 0)), i = t.next; t.next = (i + 1) % KEEP;
         p.set(t.x + ux * (d - back) - uz * out, 0.105, t.z + uz * (d - back) + ux * out); k.set(SIZE * (f ? t.hind[1] : 1), 1, SIZE * (f ? t.hind[2] : 1));
-        t.mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, a - t.side * (bird ? -0.18 : 0.08)), k)); t.born.setX(i, now.value);
+        t.mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, a - t.side * (bird ? -0.18 : 0.08)), k)); t.born.setXY(i, now.value, laid.pairs);
       }
       t.mesh.instanceMatrix.needsUpdate = t.born.needsUpdate = true;
     }
@@ -802,7 +801,7 @@ function step(dt) {
   if (abs(sp) > 0.15) { track.getTangentAt(clamp(w1 / LEN, 0, 1), tmp); me.dir = turn(me.dir, Math.atan2(tmp.x, tmp.z) + (sp < 0 ? PI : 0), min(1, dt * 11)); }
   const sw = min(1, me.v / 4);
   hero.position.set(me.x, calm ? 0 : abs(sin(me.phase)) * 0.1 * sw, me.z); hero.rotation.y = me.dir; hero.rotation.x = sw * 0.03;
-  poseCat(sw); now.value = clock; if (me.s <= LEN + 0.5) stamp('cat', me.x, me.z);
+  poseCat(sw); now.value = clock; walked.value = max(laid.pairs - 1, walked.value + (laid.pairs - walked.value) * 0.1); if (me.s <= LEN + 0.5) stamp('cat', me.x, me.z);
 
   // the picture fills in
   const u = clamp((me.s - LEN) / (END - LEN), 0, 1), wide = smooth(0.12, 0.36, u), up = smooth(0.42, 0.78, u), lead = smooth(0.2, 5, me.s), tallView = camera.aspect < 1; // u: how far through the launch

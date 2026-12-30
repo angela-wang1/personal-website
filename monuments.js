@@ -317,13 +317,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const [u, y] of [[l, 3.2], [l, 2.5], [l, 1.5], [e, 1.5], [door + 0.6, 1.5], [door - 0.4, 1.5]]) bar(red, [u, y, B], [u, y, G], 0.055); bar(red, [l - 0.75, 0, G], [l - 0.75, 3.95, G], 0.085);
     for (let i = 0; i < 2; i++) box('#e4e1d8', door, 0, F + 0.5 - i * 0.16, 2.6, 0.05 + i * 0.05, 0.4);
   }
-  function rezOne(x, z) {
-    at(x, z); block(x, z, 7.2, 5.2); const o = { bay: 0.6, floor: 0.53, each: 2, ww: 0.19, wh: 0.3, piers: false, lines: true };
-    mass('#e8a78c', -1.9, 1.6, 0, 3.5, 8, 5, { ...o, trim: '#f4e9dc' }); mass('#fffaf0', 1.7, 1.6, 0.15, 3.5, 9.2, 5, { ...o, bay: 0.58, trim: '#fbf8f0' });
-    for (let i = 2; i < 16; i++) { const y = 1.98 + i * 0.53; box('#ffffff', 1.7, y, 2.85, 1.5, 0.05, 0.42); stroke([[0.96, y + 0.24, 3.05], [2.44, y + 0.24, 3.05]], 0.7); for (const k of [0.96, 1.7, 2.44]) stroke([[k, y + 0.03, 3.05], [k, y + 0.24, 3.05]], 0.4); } // balconies
-    box('#dbe3e4', -0.1, 0, 0.05, 7.1, 1.6, 5.1); box('#fbf8f0', -0.1, 1.5, 0.05, 7.25, 0.14, 5.25); for (let i = 0; i < 18; i++) { const u = -3.5 + i * 0.4; if (abs(u) > 0.95) pane(u + 0.02, 0.7, 2.62, 0.32, 1.1, 0, '#6b7a83'); stroke([[u - 0.18, 0.04, 2.63], [u - 0.18, 1.5, 2.63]], 0.45); }
-    for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
-    box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
-  }
-  return { panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering5, engineering7, glassBridge, davisCentre, mathematics, rezOne, crisp };
+  return { panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering5, engineering7, glassBridge, davisCentre, mathematics, crisp };
 }
