@@ -86,7 +86,7 @@ function sketchOn(dt) { // once something has started it draws itself to the end
   for (let i = 0; i < CELLS; i++) if (done[i] < 1 && WEST + i * SPAN / CELLS < reached) { done[i] = calm ? 1 : min(1, done[i] + dt / DRAW); moved = true; }
   if (moved) prog.needsUpdate = true;
 }
-const CART = [43.4, 12.6], STAIRS = [38.2, 11.2], PIT = [1.7, 3.2, 2]; // the hot dog cart, and the subway stairs: where they are, how wide, how long and how deep
+const BIN = [21.3, -4.9], CART = [43.4, 12.6], STAIRS = [38.2, 11.2], PIT = [1.7, 3.2, 2]; // the hot dog cart, and the subway stairs: where they are, how wide, how long and how deep
 const DRAWN = `uniform highp sampler2D prog; float drawn(float x){ return texelFetch(prog, ivec2(int(clamp((x - ${WEST}.) * ${(CELLS / SPAN).toFixed(5)}, 0., ${CELLS - 1}.)), 0), 0).r; }\n`;
 const keepAlpha = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 // materials start as bare paper, then take a wash of colour. The alpha they leave behind says how much of their outline the last pass may draw.
@@ -280,6 +280,16 @@ function hotDogCart(x, z) {
   box('#9ea8ad', 1.24, 0.5, 0, 0.36, 0.34, 0.6); box(blue, 1.24, 0.84, 0, 0.38, 0.05, 0.62); // the cooler of drinks
   cyl('#c9cfd2', 0.62, 1.2, -0.3, 0.03, 0.03, 1.5, 10); for (let i = 0; i < 8; i++) { const g = new THREE.ConeGeometry(0.98, 0.36, 5, 1, true, i * PI / 4, PI / 4); g.type = 'Lathe'; add(g, i % 2 ? yellow : blue, 0.62, 2.76, -0.3); } for (let i = 0; i < 8; i++) { const a = i * PI / 4; stroke([[0.62, 2.94, -0.3], [0.62 + sin(a) * 0.98, 2.58, -0.3 + cos(a) * 0.98]], 0.6); } ring(0.62, 2.58, -0.3, 0.98, 0.8, 32); ball(yellow, 0.62, 2.96, -0.3, 0.05, 1);
 }
+function greenBin(x, z) { // the city's cart for food scraps, with its lid left up by a raccoon
+  at(x, z); block(x, z, 1.3, 1.2); const green = '#3d9a4a', deep = '#2b7437', dark = '#2c3236';
+  add(new THREE.CylinderGeometry(0.72, 0.58, 1.2, 4).rotateY(PI / 4), green, 0, 0.72, 0); box(deep, 0, 1.26, 0, 1.12, 0.1, 1.12); box('#1f3d27', 0, 1.352, 0, 0.92, 0.012, 0.92); for (const u of [-0.36, 0.36]) box(deep, u, 0.2, 0.47, 0.06, 0.95, 0.05);
+  add(new RoundedBoxGeometry(1.14, 0.1, 1.1, 3, 0.05), green, 0, 1.86, -0.72, -PI / 2 + 0.28); add(new RoundedBoxGeometry(0.8, 0.07, 0.76, 3, 0.03), deep, 0, 1.87, -0.66, -PI / 2 + 0.28); box(dark, 0, 1.28, -0.72, 0.9, 0.07, 0.07); for (const u of [-0.42, 0.42]) box(deep, u, 1.24, -0.62, 0.08, 0.12, 0.26); // the lid, its hinge and the handle
+  for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.24, 0.24, 0.13, 24).rotateZ(PI / 2), dark, s * 0.56, 0.24, -0.34); add(new THREE.CylinderGeometry(0.12, 0.12, 0.15, 18).rotateZ(PI / 2), '#aeb6b8', s * 0.56, 0.24, -0.34); }
+  // what is inside: greens, an apple core, a pizza crust and a banana peel over the edge
+  for (const [c, u, v, w, q] of [['#8fbf4d', -0.3, 1.4, -0.15, 0.2], ['#a9cf63', -0.12, 1.42, 0.1, 0.17], ['#c98a4b', 0.12, 1.4, -0.2, 0.2], ['#e07b39', 0.32, 1.38, 0.02, 0.16], ['#7a5236', 0.08, 1.36, 0.24, 0.17]]) ball(c, u, v, w, q, 1);
+  const peel = (u, y, w, k) => { for (let i = 0; i < 4; i++) { const a = i * PI / 2 + k, g = new THREE.CapsuleGeometry(0.045, 0.2, 4, 8).rotateZ(1.05).translate(-0.12, -0.03, 0); g.type = 'Lathe'; add(g, '#f5cf3a', u, y, w, 0, a); } cyl('#7b5a2a', u, y, w, 0.025, 0.04, 0.12, 8); };
+  peel(0.33, 1.52, 0.38, 0.4); peel(0.95, 0.12, 0.42, 1); cyl('#f6ecd0', -0.36, 1.5, 0.3, 0.045, 0.045, 0.16, 10); for (const y of [1.47, 1.65]) cyl('#cf3b30', -0.36, y, 0.3, 0.1, 0.1, 0.05, 14);
+}
 function subway(x, z) { // the stairs come up away from us, towards the street, so the steps can be seen through the railings
   at(x, z); const [w, l, deep] = PIT, green = '#2d6a4f', n = 11, stone = '#c9c6be'; block(x, z, w + 0.6, l + 0.6);
   for (let i = 0; i < n; i++) { const run = l / n; box(i % 2 ? '#bdbab2' : '#c8c5bd', 0, -deep, -l / 2 + (i + 0.5) * run, w, deep - 0.02 - i * deep / n, run); box('#e9c648', 0, -0.018 - i * deep / n, -l / 2 + (i + 1) * run - 0.035, w, 0.012, 0.06); }
@@ -288,7 +298,7 @@ function subway(x, z) { // the stairs come up away from us, towards the street, 
   const bars = (x0, z0, x1, z1) => { const L = hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), m = Math.round(L / 0.16); for (const [y, h] of [[0.24, 0.05], [0.98, 0.07]]) box(green, (x0 + x1) / 2, y, (z0 + z1) / 2, L, h, 0.06, ry); for (let i = 1; i < m; i++) { const a = i / m; box(green, x0 + (x1 - x0) * a, 0.14, z0 + (z1 - z0) * a, 0.03, 0.86, 0.03); } };
   const X = w / 2 + 0.12, F = l / 2 + 0.12, B0 = -l / 2; bars(-X, F, X, F); bars(-X, B0, -X, F); bars(X, B0, X, F);
   for (const s of [-1, 1]) { box(green, s * X, 0.1, F, 0.13, 1.08, 0.13); ball(green, s * X, 1.24, F, 0.09, 2); cyl(green, s * X, 0.1, B0, 0.055, 0.08, 1.75, 14); cyl(green, s * X, 0.1, B0, 0.13, 0.15, 0.18, 14); glowing(2, () => ball('#5fbf7f', s * X, 2.06, B0, 0.23, 3)); ball('#f4f2ea', s * X, 1.97, B0, 0.235, 2); ring(s * X, 2.06, B0, 0.235, 0.7, 24); }
-  box('#16191c', 0, 1.06, F, w + 0.1, 0.52, 0.07); for (const s of [-1, 1]) box(green, s * 0.6, 1, F - 0.05, 0.05, 0.5, 0.05);
+  box('#16191c', 0, 1.35, F, w + 0.5, 0.74, 0.07); for (const s of [-1, 1]) box(green, s * 0.6, 1, F - 0.05, 0.05, 1.05, 0.05);
 }
 
 /* ---------- roads ---------- */
@@ -358,11 +368,17 @@ const roadDist = (x, z) => {
     block(-16.4 + i * 2.35, -13.2, 2.35, 3.5);
   });
   // green bin
-  at(19.6, -5.2); box('#3e8b4f', 0, 0, 0, 0.75, 0.95, 0.7); box('#2f6f3e', 0, 0.95, -0.1, 0.8, 0.1, 0.8); block(19.6, -5.2, 0.7, 0.7);
+  greenBin(...BIN);
   // island lighthouse
   at(9, 6.4); cyl('#e9dcc6', 0, 0, 0, 0.42, 0.62, 2.5, 6); cyl('#d8412f', 0, 2.5, 0, 0.55, 0.55, 0.18, 8); glowing(1, () => cyl('#ffe3a1', 0, 2.68, 0, 0.32, 0.32, 0.5, 8)); add(new THREE.ConeGeometry(0.55, 0.5, 8), '#d8412f', 0, 3.43, 0);
 }
 
+const paved = []; // where there is no grass
+function pave(x0, x1, z0, z1, size, tones, y = 0.022) { // slabs, each a slightly different shade, with the joints pencilled in
+  home(); paved.push([x0, x1, z0, z1]); const nx = Math.round((x1 - x0) / size), nz = max(1, Math.round((z1 - z0) / size)), w = (x1 - x0) / nx, d = (z1 - z0) / nz;
+  lying = true; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) add(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), tones[(i * 7 + j * 5 + (i * j) % 3) % tones.length], x0 + (i + 0.5) * w, y, z0 + (j + 0.5) * d); lying = false;
+  for (let i = 0; i <= nx; i++) { const x = x0 + i * w, e = i % nx ? 0.22 : 0.6; for (let j = 0; j < nz; j += 4) stroke([[x, y + 0.01, z0 + j * d], [x, y + 0.01, min(z1, z0 + (j + 4) * d)]], e); if (i < nx) for (let j = 0; j <= nz; j++) stroke([[x, y + 0.01, z0 + j * d], [x + w, y + 0.01, z0 + j * d]], j % nz ? 0.22 : 0.6); }
+}
 /* ---------- Waterloo, in autumn ---------- */
 {
   // campus, from the map: north is up, drawn a little closer together than it is
@@ -371,6 +387,11 @@ const roadDist = (x, z) => {
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
   build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
   home();
+  // the campus is paved: concrete slabs and bands of red brick, right up to the walls
+  const concrete = ['#cfc6b8', '#c6bdae', '#d6cec1', '#cbc1b1'], brick = ['#c79a86', '#bd8d79', '#cda28f'];
+  pave(-64.4, -27.2, -17.6, -3.4, 1.24, concrete); pave(-64.4, -27.2, -3.4, -2.2, 0.62, brick); // from the buildings to the tracks
+  pave(-64.4, -27.2, 0.2, 1.4, 1.24, concrete); for (const x of [-54, -44.2, -34.4]) pave(x - 1.24, x + 1.24, -2.2, 0.2, 0.62, concrete, 0.045); // the sidewalk on this side, and the crossings
+  pave(-59.4, -51.96, 10.6, 18, 1.24, concrete); pave(-42.2, -38.48, 14.8, 18.6, 1.24, concrete); pave(-38.48, -24.84, 11.2, 18.6, 1.24, concrete);
   // the ION line: concrete ties in gravel, two rails, and a stop
   lying = true; add(new THREE.PlaneGeometry(58, 1.75).rotateX(-PI / 2), '#cdc5b8', -49, 0.036, -1); lying = false;
   for (let x = -77.6; x < -20.4; x += 0.5) box('#e4dfd4', x, 0.03, -1, 0.2, 0.05, 1.3);
@@ -381,11 +402,10 @@ const roadDist = (x, z) => {
   box('#1c6fd0', 1.85, 0.2, -0.1, 0.42, 1.75, 0.14); box('#ffffff', 1.85, 1.55, -0.02, 0.32, 0.22, 0.02); for (let i = 0; i < 4; i++) stroke([[1.72, 1.3 - i * 0.13, -0.02], [1.98, 1.3 - i * 0.13, -0.02]], 0.5); block(-24.7, -2.75, 5, 1.2); home();
 }
 
-/* ---------- the gateway to the university, and the New York sign (their lettering comes later) ---------- */
-const GATE = [[-69.7, 1.5, 2.7], [-67.6, 1.75, 3.3], [-65.1, 2.2, 4.1]], GATE_Z = -3.6, NYC = [50.4, 12.9];
+/* ---------- the gateway to the university (its lettering comes later) ---------- */
+const GATE = [[-69.7, 1.5, 2.7], [-67.6, 1.75, 3.3], [-65.1, 2.2, 4.1]], GATE_Z = -3.6;
 for (const [x, w, h] of GATE) { at(x, GATE_Z); build.panel(w, h, w * 0.24); block(x, GATE_Z, w, 0.6); }
 at(-67.3, GATE_Z); add(new THREE.CylinderGeometry(3.7, 3.8, 0.12, 40).scale(1, 1, 0.26), '#8a5a3e'); block(-67.3, GATE_Z, 7.4, 1.8);
-at(...NYC); box('#ffffff', 0, 0.36, 0, 5.2, 1.88, 0.22); box('#d9d2c6', 0, 0, 0, 5.4, 0.36, 0.6); block(...NYC, 5.4, 0.8);
 
 /* ---------- trees, by season ---------- */
 const spring = ['#f4b4c2', '#f8cbd3', '#eba3b4'], fall = ['#e0812f', '#efae45', '#d2503c', '#f2c14e'], summer = ['#7fbf62', '#97cc6e', '#6cae5c'];
@@ -401,6 +421,7 @@ function tree(x, z, s = 1) {
   const w = winterW(x, z), r = rnd() * 6;
   const set = x < -23 ? fall : x > 29 && x < 102 ? spring : summer, pick = rnd(), other = rnd(), far = z < -21 ? 'Far' : '';
   const kind = (w > 0.5 ? (pick < 0.55 ? 'spruce' : 'bare') : set === spring && pick < 0.7 ? 'cherry' : 'maple') + far, list = grown[kind], key = kind + floor(other * list.length);
+  if (z > 18 && x > -62 && x < -24) return; // the campus courts stay open
   if (!grove.has(key)) grove.set(key, { ...list[floor(other * list.length)], at: [] });
   grove.get(key).at.push([x, z, r, s, w > 0.5 ? '#ffffff' : kind.startsWith('maple') && set === spring ? summer[floor(other * 30) % 3] : set[floor(pick * 40) % set.length]]);
   block(x, z, 0.1, 0.1);
@@ -520,7 +541,7 @@ inkStrokes();
 }
 
 /* ---------- lettering ---------- */
-await Promise.race([Promise.all([document.fonts.load('italic 400 40px "Playfair Display"'), document.fonts.load('800 40px Overpass'), document.fonts.load('800 40px Montserrat', 'UW'), document.fonts.load('40px "NY Slab"', 'NY')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([Promise.all([document.fonts.load('italic 400 40px "Playfair Display"'), document.fonts.load('800 40px Overpass'), document.fonts.load('800 40px Montserrat', 'UW')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
 function lettering(text, font, color, h) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font;
   c.width = x.measureText(text).width + 24; c.height = 150; x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 80);
@@ -549,11 +570,6 @@ GATE.forEach(([x, w, h], i) => {
     c.lineWidth = 0.02; c.strokeStyle = '#1c1c20'; S(g); c.stroke();
   }); m.position.set(x, h / 2 + 0.12, GATE_Z + 0.12);
 });
-// I love New York, after Milton Glaser
-{ const w = 5, h = 1.75, m = board(w, h, (c) => {
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.font = '1.55px "NY Slab"'; c.fillStyle = c.strokeStyle = '#17171a'; c.lineWidth = 0.05; c.lineJoin = 'round'; const put = (t, x) => { c.fillText(t, x, 1.42); c.strokeText(t, x, 1.42); }; put('I', 0.62); put('N', 3.02); put('Y', 4.28);
-  c.fillStyle = '#ee1c2e'; c.beginPath(); c.moveTo(1.62, 1.46); c.bezierCurveTo(1.3, 1.1, 0.98, 0.9, 0.98, 0.62); c.bezierCurveTo(0.98, 0.22, 1.46, 0.14, 1.62, 0.52); c.bezierCurveTo(1.78, 0.14, 2.26, 0.22, 2.26, 0.62); c.bezierCurveTo(2.26, 0.9, 1.94, 1.1, 1.62, 1.46); c.fill();
-}); m.position.set(NYC[0], 0.42 + h / 2, NYC[1] + 0.13); painted.push(m.material); }
 
 /* ---------- things that move ---------- */
 const mats = {};
@@ -564,10 +580,14 @@ function part(g, geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 const B = (w, h, d) => (min(w, h, d) < 0.1 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 3, min(w, h, d) * 0.3)), S = (r) => new THREE.SphereGeometry(r, 28, 20), Y = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
 
 { // the subway sign and the cart's board
-  const [w, l] = PIT, m = board(w + 0.06, 0.48, (c) => {
-    c.fillStyle = '#16191c'; c.fillRect(0, 0, 2, 1); c.fillStyle = '#ffffff'; c.fillRect(0, 0.035, 2, 0.022); c.textAlign = 'left'; c.font = '700 0.17px Overpass, Helvetica, sans-serif'; c.fillText('Times Sq–42 St', 0.09, 0.235);
-    [['1', '#ee352e'], ['2', '#ee352e'], ['3', '#ee352e'], ['7', '#b933ad'], ['N', '#fccc0a', 1], ['Q', '#fccc0a', 1], ['R', '#fccc0a', 1], ['S', '#808183']].forEach(([t, b, dark], i) => { const x = 0.17 + i * 0.198; c.fillStyle = b; c.beginPath(); c.arc(x, 0.36, 0.083, 0, 7); c.fill(); c.fillStyle = dark ? '#16191c' : '#ffffff'; c.textAlign = 'center'; c.font = '700 0.13px Overpass, Helvetica, sans-serif'; c.fillText(t, x, 0.408); });
-  }); m.position.set(STAIRS[0], 1.32, STAIRS[1] + l / 2 + 0.165); painted.push(m.material);
+  const [w, l] = PIT, m = board(w + 0.46, 0.7, (c) => {
+    const W = w + 0.46; c.fillStyle = '#16191c'; c.fillRect(0, 0, W, 1); c.fillStyle = '#ffffff'; c.fillRect(0, 0.045, W, 0.024); c.textAlign = 'left'; c.font = '800 0.3px Overpass, Helvetica, sans-serif'; const k = (W - 0.2) / c.measureText('New York City').width; c.save(); c.translate(0.1, 0.375); c.scale(k, min(1.1, k)); c.fillText('New York City', 0, 0); c.restore();
+    [['1', '#ee352e'], ['2', '#ee352e'], ['3', '#ee352e'], ['7', '#b933ad'], ['N', '#fccc0a', 1], ['Q', '#fccc0a', 1], ['R', '#fccc0a', 1], ['S', '#808183']].forEach(([t, b, dark], i) => { const x = 0.2 + i * 0.222; c.fillStyle = b; c.beginPath(); c.arc(x, 0.55, 0.09, 0, 7); c.fill(); c.fillStyle = dark ? '#16191c' : '#ffffff'; c.textAlign = 'center'; c.font = '700 0.14px Overpass, Helvetica, sans-serif'; c.fillText(t, x, 0.602); });
+  }); m.position.set(STAIRS[0], 1.72, STAIRS[1] + l / 2 + 0.165); painted.push(m.material);
+  const o = board(0.62, 0.62, (c) => { // the label on the green bin
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1, 1); c.fillStyle = '#2b7437'; c.fillRect(0, 0.42, 1, 0.2); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.font = '800 0.105px Overpass, Helvetica, sans-serif'; c.fillText('GREEN BIN', 0.31, 0.555);
+    c.fillStyle = '#d8372b'; c.beginPath(); c.moveTo(0.21, 0.09); c.quadraticCurveTo(0.31, 0.13, 0.41, 0.09); c.quadraticCurveTo(0.31, 0.215, 0.41, 0.35); c.quadraticCurveTo(0.31, 0.39, 0.21, 0.35); c.quadraticCurveTo(0.31, 0.215, 0.21, 0.09); c.fill(); c.fillStyle = '#fff3d0'; c.beginPath(); c.moveTo(0.25, 0.13); c.quadraticCurveTo(0.34, 0.22, 0.25, 0.31); c.lineTo(0.37, 0.31); c.quadraticCurveTo(0.28, 0.22, 0.37, 0.13); c.fill(); c.strokeStyle = '#5a3a22'; c.lineWidth = 0.018; c.beginPath(); c.moveTo(0.31, 0.1); c.lineTo(0.33, 0.045); c.stroke(); c.fillStyle = '#4c9a48'; c.beginPath(); c.ellipse(0.375, 0.055, 0.045, 0.02, -0.4, 0, 7); c.fill();
+  }); o.position.set(BIN[0], 0.74, BIN[1] + 0.5); o.rotation.x = 0.082; painted.push(o.material);
   const b = board(1.36, 0.46, (c) => { c.fillStyle = '#ffc928'; c.fillRect(0, 0, 2, 1); c.strokeStyle = '#2358a6'; c.lineWidth = 0.03; c.strokeRect(0.03, 0.03, 1.3, 0.4); c.fillStyle = '#d8372b'; c.textAlign = 'center'; c.font = '800 0.23px Overpass, Helvetica, sans-serif'; c.fillText('HOT DOGS', 0.68, 0.31); }); b.position.set(CART[0], 0.92, CART[1] + 0.5); painted.push(b.material);
 }
 // the Toronto sign, standing letters, and their reflection in the pool
@@ -629,7 +649,7 @@ const clouds = Array.from({ length: 13 }, (_, i) => { const w = 15 + (i * 7 % 5)
 /* ---------- grass: tufts standing up out of the lawns ---------- */
 {
   const spots = [], greens = ['#6f9c47', '#7fae52', '#5f8d42', '#8cb85c'].map((c) => new THREE.Color(c)), fallen = ['#98a852', '#aab35c', '#8a9c4a'].map((c) => new THREE.Color(c)), turn = (n) => new THREE.Matrix4().makeRotationY(n);
-  for (let i = 0; i < 26000 && spots.length < (phone ? 3000 : 7500); i++) { const x = -75 + random() * 215, z = -16 + random() * 37; if (!free(x, z) || roadDist(x, z) < 0.15 || winterW(x, z) > 0.15 || shore(x, z) < 1.5 || (x > 35 && x < 74 && z < 11.6) || (x > 101 && z < 3 && x < 131) || (abs(z + 1) < 1.1 && x < -20)) continue; spots.push([x, z, random() * 6, 0.5 + random() * 0.6]); }
+  for (let i = 0; i < 26000 && spots.length < (phone ? 3000 : 7500); i++) { const x = -75 + random() * 215, z = -16 + random() * 37; if (!free(x, z) || paved.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) || roadDist(x, z) < 0.15 || winterW(x, z) > 0.15 || shore(x, z) < 1.5 || (x > 35 && x < 74 && z < 11.6) || (x > 101 && z < 3 && x < 131) || (abs(z + 1) < 1.1 && x < -20)) continue; spots.push([x, z, random() * 6, 0.5 + random() * 0.6]); }
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, depthWrite: false }); m.userData.faint = 0.99; // no depth of its own, so that no blade gets an outline
    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;'); };
   scatter(tuft(), pen(m, 'pieces'), spots, { open: true, order: 1, x: (p) => p[0], matrix: ([x, z, a, k]) => turn(a).scale(new THREE.Vector3(k, k, k)).setPosition(x, 0, z), root: ([x, z]) => [x, 0.1, z, x + 2], color: ([x], i) => (x < -24 ? fallen[i % 3] : greens[i % 4]) });
@@ -640,7 +660,7 @@ const mist = [];
 {
   const f = horseshoe(29.2, -39, FALLS), m = pen(f.water); for (const g of [f.falling, f.river, f.pool]) { g.translate(-29.2, 0, 39); const q = new THREE.Mesh(g, m); q.position.set(29.2, 0, -39); q.receiveShadow = true; scene.add(q); }
   const puff = blur((put) => { for (let i = 0; i < 26; i++) put(0.55 + random() * 0.9, 0.35 + random() * 0.35, 0.16 + random() * 0.14, 0.13); });
-  for (let i = 0; i < 12; i++) { const mm = pen(new THREE.MeshBasicMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0.9 })); mm.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; const [x, z] = f.lip(0.08 + 0.84 * i / 11), q = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.4), mm); q.position.set(29.2 + (x - 29.2) * 0.8, 0.9, z + 1.6); scene.add(q); mist.push({ q, x: q.position.x, o: i * 1.7 }); }
+  for (let i = 0; i < 12; i++) { const mm = pen(new THREE.MeshBasicMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0.9 })); mm.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; const [x, z] = f.lip(0.08 + 0.84 * i / 11), q = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.4), mm); q.position.set(29.2 + (x - 29.2) * 0.8, 0.9, z + 1.6); scene.add(q); mist.push({ q, x: q.position.x, z: z + 1.6, o: i * 1.7 }); }
 }
 
 /* ---------- by night: moon, stars, lamplight and fireflies ---------- */
@@ -690,7 +710,7 @@ function decor(dt) {
   let lit = 0; while (lit < lamps.length && drawnAt(lamps[lit][0]) > 0.7) lit++; pools.count = lit; halos.geometry.setDrawRange(0, lit);
   stars.position.copy(eye); moon.position.set(eye.x + 34, eye.y + 22, eye.z - 150); moon.lookAt(eye); lantern.position.set(me.x, 3.9, me.z + 1.8);
   if (calm) return;
-  tide.value = clock; for (const { q, x, o } of mist) { const a = (clock * 0.09 + o) % 1; q.position.set(x + sin(clock * 0.2 + o) * 0.5, 0.6 + a * 2.6, q.position.z); q.scale.setScalar(0.7 + a * 0.7); q.material.opacity = sin(a * PI) * 0.95; }
+  tide.value = clock; for (const { q, x, z, o } of mist) { const a = (clock * 0.09 + o) % 1; q.position.set(x + sin(clock * 0.2 + o) * 0.5, 0.9 + sin(o) * 0.4, z + a * 3); q.scale.setScalar(0.8 + a * 0.6); q.material.opacity = sin(a * PI) * 0.8; }
   for (const g of clouds) { g.position.x += dt * 0.35; if (g.position.x > 115) g.position.x = -95; }
   if (night.value) { const p = fireflies.geometry.attributes.position; flyHome.forEach(([x, y, z, o], i) => p.setXYZ(i, wrap(x + sin(clock * 0.4 + o) * 1.5, me.x, 40), y + sin(clock * 0.9 + o) * 0.4, wrap(z + cos(clock * 0.5 + o * 2) * 1.5, me.z, 26))); p.needsUpdate = true; }
 }

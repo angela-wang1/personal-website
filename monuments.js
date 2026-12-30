@@ -219,11 +219,12 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2, c = cos(a), t = sin(a); stroke([[c * 1.6, podium + 0.99, 0.35 + t * 1.6], [c * 1.1, podium + 1.24, 0.35 + t * 1.1], [c * 0.55, podium + 1.36, 0.35 + t * 0.55]], 0.28); stroke([[c * 1.48, podium + 0.65, 0.35 + t * 1.48], [c * 0.36, podium + 0.29, 0.35 + t * 0.36]], 0.32); }
   }
   function nathanPhillipsSquare(x, z) { // the pool that mirrors the sign, and the arches over it
-    at(x, z); block(x, z, 11.2, 3.4); box('#eceae4', 0, 0, 0, 10.9, 0.07, 1.9); glowing(0, () => box('#a9dbe6', 0, 0.02, 0, 10.6, 0.07, 1.6));
-    for (const u of [-3.6, 0, 3.6]) { // three concrete arches, slimmer at the crown, with a row of lamps along each
-      const arc = (a, b) => Array.from({ length: 29 }, (_, i) => { const t = PI * i / 28; return new THREE.Vector2(-cos(t) * a, sin(t) * b); });
-      crisp(new THREE.ExtrudeGeometry(new THREE.Shape([...arc(1.85, 2.86), ...arc(1.6, 2.72).reverse()]), { depth: 0.22, bevelEnabled: false }), '#fbf9f3', u, 0.03, -1.5);
-      for (let i = 1; i < 14; i++) { const t = PI * i / 14; glowing(2, () => add(new THREE.CircleGeometry(0.035, 10), '#ffe2a0', u - cos(t) * 1.725, 0.03 + sin(t) * 2.79, -1.27)); }
+    at(x, z); block(x, z, 12, 3.6); box('#eceae4', 0, 0, -0.95, 12.2, 0.07, 3.9); glowing(0, () => box('#a9dbe6', 0, 0.02, -0.95, 10.9, 0.07, 3.6));
+    // three matching concrete arches in a row behind the letters: long, low and domed, thick at the feet and slim at the crown, with lamps along each
+    for (const w of [-3.05, -2.28, -1.5]) {
+      const arc = (a, b, p) => Array.from({ length: 49 }, (_, i) => { const u = -cos(PI * i / 48); return new THREE.Vector2(u * a, b * (1 - Math.abs(u) ** p) ** (1 / 1.7)); });
+      crisp(new THREE.ExtrudeGeometry(new THREE.Shape([...arc(5.95, 3.35, 1.9), ...arc(5.6, 3.17, 1.9).reverse()]), { depth: 0.24, bevelEnabled: false }), '#fbf9f3', 0, 0.03, w);
+      const lamps = arc(5.77, 3.26, 1.9); for (let i = 5; i < 44; i += 2) glowing(2, () => add(new THREE.CircleGeometry(0.035, 10), '#ffe2a0', lamps[i].x, 0.03 + lamps[i].y, w + 0.25));
     }
     add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 32).rotateX(PI / 2), '#ffffff', -5.1, 0.95, -1.05); // the medicine wheel at one end of the letters, a maple leaf at the other
     [['#f0c33c', 0], ['#d8412f', 1], ['#33383c', 2], ['#fbfaf6', 3]].forEach(([c, i]) => glowing(2, () => add(new THREE.CircleGeometry(0.52, 12, i * PI / 2, PI / 2), c, -5.1, 0.95, -0.89))); 
