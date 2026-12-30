@@ -228,54 +228,90 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.62, y0 + sin(t) * 2.5, 0.63]; }), 1.1); stroke(Array.from({ length: 41 }, (_, i) => { const t = i / 40 * PI; return [cos(t) * 3.4, y0 + sin(t) * 2.3, 0.63]; }), 0.5);
   }
 
-  function engineering7(x, z) { // seven floors of glass behind a skin of folded triangles
-    at(x, z); block(x, z, 7.4, 5.2); const W = 7.4, H = 7, D = 5, n = 9, rows = 5, y0 = 1.62, rh = (H - y0 - 0.1) / rows, cs = ['#b9dbe4', '#e2f0f3', '#9fcbd8', '#f7fbfb'];
-    box('#dbe6e8', 0, 0, 0, W, H, D); box('#fbfaf6', 0, H, 0, W + 0.3, 0.6, D + 0.3); box('#eceae4', -1.4, H + 0.6, -0.5, 3, 0.55, 2); box('#eceae4', 1.9, H + 0.6, -0.8, 1.2, 0.4, 1.4); for (let i = 1; i < 12; i++) stroke([[-2.9 + i * 0.25, H + 0.64, 0.51], [-2.9 + i * 0.25, H + 1.12, 0.51]], 0.4);
-    const skin = (map, n, w) => { for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
-      const l = -w / 2 + i * w / n, r = l + w / n, b = y0 + j * rh, t = b + rh, up = (i + j) % 2, m = [(l + r) / 2 + (up ? 0.12 : -0.12), b + rh * (up ? 0.62 : 0.4), 0.17], q = [[l, b, 0], [r, b, 0], [r, t, 0], [l, t, 0]];
-      for (let k = 0; k < 4; k++) faces([[map(q[k]), map(q[(k + 1) % 4]), map(m)]], cs[(k + up) % 4]);
-    } };
-    skin(([a, y, o]) => [a, y, D / 2 + 0.02 + o], n, W - 0.1); skin(([a, y, o]) => [W / 2 + 0.02 + o, y, -a], 6, D - 0.1); skin(([a, y, o]) => [-W / 2 - 0.02 - o, y, a], 6, D - 0.1);
-    for (let i = 0; i < 24; i++) { const u = -W / 2 + 0.15 + (i + 0.5) * (W - 0.3) / 24; for (const [y, h] of [[0.42, 0.7], [1.16, 0.62]]) pane(u, y, D / 2 + 0.03, 0.24, h, 0, '#6b8794'); stroke([[u - 0.148, 0.02, D / 2 + 0.04], [u - 0.148, y0 - 0.08, D / 2 + 0.04]], 0.45); }
-    stroke([[-W / 2, 0.81, D / 2 + 0.04], [W / 2, 0.81, D / 2 + 0.04]], 0.6); box('#fbfaf6', 0, y0 - 0.1, 0, W + 0.12, 0.12, D + 0.12);
-    box('#46525a', 0, 0, D / 2 + 0.05, 1.9, 1.35, 0.08); pane(-0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); pane(0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); box('#f0c33c', 0, 1.38, D / 2 + 0.35, 2.3, 0.1, 0.8);
-    for (let i = 0; i < 3; i++) box('#e4e1d8', 0, 0, D / 2 + 0.95 - i * 0.18, 2.4, 0.05 + i * 0.05, 0.2);
-  }
-  function davisCentre(x, z) { // pink walls with green lines, a glass hall through the middle, and its pipes on show in bright paint, like a circuit board
-    at(x, z, 0, 0, 1.12); const W = 9.8, H = 4.4, D = 5, a = 1.75, w = W / 2 - a, F = D / 2, fl = H / 3, pink = '#ff9a8c', green = '#12a374', red = '#e8291f', yellow = '#ffc400', aqua = '#1fbfd0', glass = '#79cfd0';
-    block(x, z, W * 1.12, D * 1.12 + 0.6);
-    const pipe = (c, r, ...p) => { for (let i = 1; i < p.length; i++) { // straight runs with a round joint at every bend
-      const A = new THREE.Vector3(...p[i - 1]), d = new THREE.Vector3(...p[i]).sub(A), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.type = 'Cylinder'; A.addScaledVector(d, 0.5); add(g, c, A.x, A.y, A.z);
-      if (i < p.length - 1) add(new THREE.SphereGeometry(r * 1.02, 14, 10), c, ...p[i]);
-    } };
-    for (const s of [-1, 1]) {
-      const cx = s * (a + w / 2), out = s * W / 2;
-      box(pink, cx, 0, 0, w, H, D); box('#ffe3d6', cx, H, 0, w + 0.14, 0.16, D + 0.14); box('#c9705f', cx, 0, 0, w + 0.06, 0.18, D + 0.06);
-      for (let j = 0; j < 3; j++) { const y = j * fl + 0.34, h = 0.74;
-        for (let i = 0; i < 7; i++) pane(cx + (i - 3) * 0.41, y + h / 2, F + 0.03, 0.34, h, 0, glass); for (const v of [y - 0.1, y + h + 0.02]) box(green, cx, v, F + 0.03, w - 0.1, 0.08, 0.08);
-        for (let i = 0; i < 9; i++) pane(out + s * 0.03, y + h / 2, (i - 4) * 0.52, 0.42, h, s * PI / 2, glass); for (const v of [y - 0.1, y + h + 0.02]) box(green, out + s * 0.03, v, 0, 0.08, 0.08, D - 0.1);
-      }
+  // Engineering 5 and 7: every floor is a row of wide, shallow glass pyramids
+  function pyramids(map, w, cols, rows, y0, rh, warm = 0) {
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const l = -w / 2 + i * w / cols, r = l + w / cols, b = y0 + j * rh + 0.02, t = b + rh - 0.04, m = [(l + r) / 2, b + rh * 0.56, 0.16], q = [[l, b, 0], [r, b, 0], [r, t, 0], [l, t, 0]], lit = (i * 5 + j * 3 + i * j) % 11 < warm;
+      glowing(lit ? 1 : 0, () => { for (let k = 0; k < 4; k++) faces([[map(q[k]), map(q[(k + 1) % 4]), map(m)]], ['#7fbcd6', '#b4ddeb', '#f2fafc', '#cbe8f1'][k]); });
     }
-    // the hall: green glazing bars under a round glass roof
-    const arch = new THREE.Shape(), top = 3.75, T = F + 0.25; arch.moveTo(-a, 0); arch.lineTo(a, 0); for (let i = 0; i <= 10; i++) arch.lineTo(cos(i * PI / 10) * a, top + sin(i * PI / 10) * a);
-    crisp(new THREE.ExtrudeGeometry(arch, { depth: D + 0.3, bevelEnabled: false }), '#bfe9e2', 0, 0, -F - 0.05);
-    const under = (u) => top + Math.sqrt(max(0, a * a - u * u)), n = 6, b = 2 * a / n, rh = 0.62;
-    for (let i = 0; i < n; i++) { const u = -a + (i + 0.5) * b, lid = min(under(u - b / 2), under(u + b / 2)); for (let y = 1.42; y + rh * 0.6 < lid; y += rh) { const h = min(rh, lid - y) - 0.07; pane(u, y + h / 2 + 0.03, T + 0.02, b - 0.08, h, 0, '#8fe0d8', (i * 7 + round(y * 9)) % 3 > 0); } }
-    for (let i = 1; i < n; i++) { const u = -a + i * b; box(green, u, 1.4, T + 0.05, 0.07, under(u) - 1.42, 0.07); }
-    for (let y = 1.4; y < top + a - 0.3; y += rh) { const l = y > top ? Math.sqrt(a * a - (y - top) ** 2) : a; box(green, 0, y - 0.03, T + 0.05, l * 2 - 0.04, 0.07, 0.07); }
-    { const P = []; for (let i = 0; i <= 20; i++) P.push(new THREE.Vector3(cos(i * PI / 20) * a, top + sin(i * PI / 20) * a, T + 0.02)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 40, 0.09, 8), green); }
-    // the way in
-    for (const u of [-1.2, -0.4, 0.4, 1.2]) pane(u, 0.62, T + 0.03, 0.68, 1.12, 0, '#ffd98a', true); box(red, 0, 1.28, T + 0.45, 3.1, 0.12, 0.95); for (let i = 0; i < 3; i++) box('#e4e1d8', 0, 0, T + 0.95 - i * 0.16, 3.2, 0.05 + i * 0.05, 0.2);
-    // pipes: red around the door, yellow and aqua over the roof and down the walls
-    for (const s of [-1, 1]) { pipe(red, 0.16, [s * 1.95, 0, T + 0.3], [s * 1.95, 3.5, T + 0.3], [s * 1.95, 3.5, F - 0.2]); pipe(red, 0.1, [s * 1.55, 0, T + 0.82], [s * 1.55, 1.3, T + 0.82]); }
-    pipe(yellow, 0.2, [-4.25, 0.1, F + 0.26], [-4.25, H + 0.5, F + 0.26], [-4.25, H + 0.5, -0.4], [-2.1, H + 0.5, -0.4]); pipe(aqua, 0.2, [4.25, 0.1, F + 0.26], [4.25, H + 0.5, F + 0.26], [4.25, H + 0.5, -0.4], [2.1, H + 0.5, -0.4]);
-    for (const y of [1.45, 2.95]) { box('#7a4a44', -4.25, y, F + 0.24, 0.5, 0.07, 0.46); box('#7a4a44', 4.25, y, F + 0.24, 0.5, 0.07, 0.46); }
-    box(aqua, -3.1, H + 0.16, -1.3, 1.9, 0.75, 1.3); box(yellow, 3.1, H + 0.16, -1.3, 1.9, 0.75, 1.3); for (const s of [-1, 1]) for (const k of [-0.5, 0.1]) cyl(red, s * 3.1 + k, H + 0.91, -1.2, 0.15, 0.15, 0.5);
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) stroke([[s * 3.1 - 0.75 + i * 0.3, H + 0.26, -0.64], [s * 3.1 - 0.75 + i * 0.3, H + 0.82, -0.64]], 0.4);
   }
-  function footbridge(x0, x1, z, y) { // the glazed walkway between Engineering 5 and 7
-    at((x0 + x1) / 2, z); const L = x1 - x0; box('#dcebee', 0, y, 0, L, 0.95, 1); box('#fbfaf6', 0, y + 0.95, 0, L, 0.1, 1.15); box('#fbfaf6', 0, y - 0.1, 0, L, 0.1, 1.15);
-    for (let i = 0; i <= L / 0.22; i++) { const u = -L / 2 + i * 0.22; stroke([[u, y, 0.52], [u + (i % 2 ? 0.22 : -0.22), y + 0.95, 0.52]], 0.5); }
+  function glassWall(x, y, z, w, h, cols, rows, tones, lit = 2) { // clear glass with thin white bars
+    const cw = w / cols, ch = h / rows; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) pane(x - w / 2 + (i + 0.5) * cw, y + (j + 0.5) * ch, z, cw - 0.03, ch - 0.03, 0, tones[(i * 2 + j * 3) % tones.length], (i + j * 2) % 3 < lit);
+    for (let i = 0; i <= cols; i++) stroke([[x - w / 2 + i * cw, y, z + 0.01], [x - w / 2 + i * cw, y + h, z + 0.01]], 0.45);
+  }
+  const clear = ['#8fd3e6', '#a9e0ee', '#74c2dc'], warmed = ['#ffd98a', '#8fd3e6', '#ff9f6b', '#a9e0ee'];
+  function engineering7(x, z) {
+    at(x, z); const W = 6.8, D = 5, F = D / 2, g = 1.35, rows = 8, rh = 0.74, H = g + rows * rh; block(x, z, W, D + 0.4);
+    box('#cfe6ee', 0, 0, 0, W, H, D); box('#f7fbfc', 0, H, 0, W + 0.12, 0.14, D + 0.12); box('#59636b', -0.9, H + 0.14, -0.6, 3.6, 0.5, 2.4); box('#59636b', 2, H + 0.14, -0.9, 1.2, 0.75, 1.8);
+    pyramids(([a, y, o]) => [a - 1.15, y, F + 0.02 + o], 4.4, 3, rows, g, rh, 1); pyramids(([a, y, o]) => [a + 2.75, y, F + 0.02 + o], 1.2, 1, rows, g, rh, 1);
+    pyramids(([a, y, o]) => [W / 2 + 0.02 + o, y, -a], D, 3, rows, g, rh, 1); pyramids(([a, y, o]) => [-W / 2 - 0.02 - o, y, a], D, 3, rows, g, rh, 1);
+    glassWall(1.6, g, F + 0.05, 1.06, H - g - 0.05, 3, 12, ['#59b9e2', '#7fcdec', '#46a8d6'], 2); // the atrium
+    glassWall(-1.15, 0.05, F + 0.03, 4.4, g - 0.1, 11, 2, clear, 2); glassWall(2.75, 0.05, F + 0.03, 1.2, g - 0.1, 3, 2, clear, 2); box('#f7fbfc', 0, g - 0.06, F + 0.03, W + 0.06, 0.08, 0.1);
+    for (const u of [1.34, 1.86]) pane(u, 0.6, F + 0.07, 0.48, 1.1, 0, '#ffd98a', true); box('#4a545c', 1.6, 1.32, F + 0.5, 2, 0.1, 1); for (const u of [0.7, 2.5]) box('#4a545c', u, 0, F + 0.92, 0.08, 1.32, 0.08);
+    for (let i = 0; i < 2; i++) box('#e4e1d8', 1.6, 0, F + 0.62 - i * 0.18, 1.7, 0.05 + i * 0.05, 0.4);
+  }
+  function engineering5(x, z) {
+    at(x, z); const W = 5, D = 5, F = D / 2, g = 1.5, rows = 6, rh = 0.74, H = g + rows * rh; block(x, z, W, D + 0.4);
+    box('#cfe6ee', 0, 0, 0, W, H, D); box('#f7fbfc', 0, H, 0, W + 0.12, 0.14, D + 0.12); box('#59636b', 0.3, H + 0.14, -0.7, 3.4, 0.45, 2.2);
+    pyramids(([a, y, o]) => [a, y, F + 0.02 + o], W, 3, rows, g, rh, 1); pyramids(([a, y, o]) => [W / 2 + 0.02 + o, y, -a], D, 3, rows, g, rh, 1); pyramids(([a, y, o]) => [-W / 2 - 0.02 - o, y, a], D, 3, rows, g, rh, 1);
+    box('#f7fbfc', -0.83, g + 2 * rh, F + 0.02, 1.7, rh * 3, 0.44); box('#26303a', -0.83, g + 2 * rh + 0.08, F + 0.03, 1.54, rh * 3 - 0.16, 0.46); // the tall opening, lit blue
+    for (let k = 0; k < 3; k++) pane(-0.83, g + 2 * rh + 0.42 + k * 0.7, F + 0.27, 1.4, 0.5, 0, ['#ffc56b', '#59b9e2', '#3f7be0'][k], true);
+    glassWall(0, 0.05, F + 0.04, W, g - 0.1, 12, 2, warmed, 3); box('#f7fbfc', 0, g - 0.06, F + 0.04, W + 0.06, 0.08, 0.1);
+  }
+  function glassBridge(x0, x1, z, y) { // the glazed walkway that joins them, up on a concrete column
+    const L = x1 - x0, n = round(L / 0.3); at((x0 + x1) / 2, z); box('#8fdccb', 0, y, 0, L, 1.1, 1.3); box('#ffffff', 0, y + 1.1, 0, L, 0.14, 1.46); box('#ffffff', 0, y - 0.18, 0, L, 0.18, 1.46);
+    for (let i = 0; i < n; i++) { const u = -L / 2 + (i + 0.5) * L / n; pane(u, y + 0.55, 0.67, L / n - 0.05, 1, 0, ['#7fd6c4', '#a5e6da', '#66c8b8'][i % 3], i % 3 < 2); stroke([[u - L / n / 2, y, 0.68], [u - L / n / 2, y + 1.1, 0.68]], 0.6); }
+    cyl('#d9d2c6', 0, 0, 0, 0.24, 0.24, y - 0.18); block((x0 + x1) / 2, z, 0.6, 0.6);
+  }
+  function mathematics(x, z) { // heavy concrete floors raised on columns beside a blank stair tower, with the pink tie hung on it
+    at(x, z, 0, 0, 1.12); const D = 4.6, F = D / 2, stone = '#d9c0a2', pale = '#ecdcc6', shade = '#a98b70', brick = '#c4614a'; block(x, z, 7.3 * 1.12, D * 1.12 + 0.5);
+    const floors = (cx, y, w, zf, n) => { for (let j = 0; j < 2; j++) { const b = y + 0.24 + j * 0.92; box(shade, cx, b, zf - 0.02, w - 0.3, 0.56, 0.08); // two rows of deep little windows
+      for (let i = 0; i < n; i++) { const u = cx - w / 2 + 0.15 + (i + 0.5) * (w - 0.3) / n; pane(u, b + 0.28, zf + 0.04, (w - 0.3) / n - 0.1, 0.46, 0, '#46708c'); box('#fffaf0', u + (w - 0.3) / n / 2, b, zf + 0.06, 0.08, 0.56, 0.1); } } };
+    // the long wing on the right
+    box(brick, 1.6, 0, -0.35, 3.7, 2.3, D - 1.3); glassWall(1.6, 0.08, F - 0.98, 3.4, 1.9, 8, 2, ['#ffd98a', '#7fb4c8', '#5f9cb5'], 2); for (let i = 0; i < 5; i++) box(pale, -0.05 + i * 0.86, 0, F - 0.2, 0.26, 2.3, 0.36);
+    box(stone, 1.75, 2.3, -0.1, 3.9, 0.42, D - 0.1); box(shade, 1.65, 2.72, -0.2, 3.7, 0.26, D - 0.5); box(stone, 1.65, 2.98, 0, 3.9, 2.08, D); box(pale, 1.65, 5.06, 0, 4, 0.12, D + 0.1); floors(1.65, 2.98, 3.9, F + 0.02, 11);
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 9; i++) pane(3.62, 3.5 + j * 0.92, -1.9 + i * 0.47, 0.34, 0.46, PI / 2, '#46708c');
+    // the shorter wing on the left
+    box(brick, -2.7, 0, -0.7, 1.8, 2.1, D - 1.6); for (const u of [-3.45, -2.7]) box(pale, u, 0, F - 0.75, 0.26, 2.2, 0.34); box(stone, -2.72, 2.2, -0.45, 1.9, 2.05, D - 0.7); box(pale, -2.72, 4.25, -0.45, 2, 0.12, D - 0.6); floors(-2.72, 2.2, 1.8, F - 0.78, 5);
+    // the tower and its tie
+    box(stone, -1.05, 0, 0.3, 1.8, 5.95, D - 0.2); box(pale, -1.05, 5.95, 0.3, 1.88, 0.1, D - 0.12); for (const u of [-0.55, 0.55]) stroke([[-1.05 + u, 0.05, F + 0.21], [-1.05 + u, 5.9, F + 0.21]], 0.6); for (let y = 0.9; y < 5.8; y += 0.98) stroke([[-1.95, y, F + 0.21], [-0.15, y, F + 0.21]], 0.4);
+    const cloth = (pts, c, o) => crisp(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.09, bevelEnabled: false }), c, -1.05, 5.72, F + o);
+    cloth([[-0.3, -0.5], [0.3, -0.5], [0.52, -3.6], [0, -4.3], [-0.52, -3.6]], '#ff4fa6', 0.22); cloth([[-0.36, 0], [0.36, 0], [0.26, -0.56], [-0.26, -0.56]], '#ff2f93', 0.28); for (const k of [1.2, 2, 2.8]) stroke([[-1.05 - 0.3 - k * 0.055, 5.72 - k, F + 0.33], [-1.05 + 0.3 + k * 0.055, 5.72 - k - 0.35, F + 0.33]], 0.5);
+    box('#6f655c', 1.9, 5.18, -0.8, 1.6, 0.45, 1.6); box('#6f655c', -1.05, 6.05, -0.5, 0.9, 0.3, 1);
+  }
+  function davisCentre(x, z) { // from photographs: a long wall of glass that curves over into the roof, big teal ducts looping over it, a red steel gateway and a low concrete pavilion
+    at(x, z, 0, 0, 1.12); const W = 10.2, D = 5, F = D / 2 - 0.3, V = 2.9, r = 1.75, H = V + r, N = 17, w = W / N, teal = '#12938f', red = '#ec2418', yellow = '#ffc400', pink = '#ff9d98', stone = '#e6d9c6', glass = ['#86d2d8', '#62bccb', '#a6e2e0', '#4fa9bf', '#94dbd2'];
+    block(x, z, W * 1.12, D * 1.12 + 0.8);
+    const side = [[-D / 2, 0], [F, 0], [F, V]]; for (let i = 1; i <= 6; i++) side.push([F - r + cos(i * PI / 12) * r, V + sin(i * PI / 12) * r]); side.push([-D / 2, H]);
+    crisp(new THREE.ExtrudeGeometry(new THREE.Shape(side.map((p) => new THREE.Vector2(...p))), { depth: W, bevelEnabled: false }).rotateY(-PI / 2), stone, W / 2, 0, 0);
+    // where the glass runs: up the wall, then over the curve. k counts the rows from the ground.
+    const rows = 9, on = (u, k, o = 0) => { if (k <= 5) return [u, 0.12 + k * (V - 0.12) / 5, F + o]; const t = (k - 5) / 4 * PI / 2; return [u, V + sin(t) * (r + o), F - r + cos(t) * (r + o)]; };
+    const door = 0.2, warm = (i, k) => (i * 7 + k * 5 + i * k) % 5 < 2;
+    for (let i = 0; i < N; i++) { const l = -W / 2 + i * w, m = l + w / 2, way = abs(m - door) < 1.3;
+      for (let k = 0; k < rows; k++) { const c = glass[(i * 3 + k * 2 + (i * k) % 3) % 5];
+        if (k < 5) { const a = on(m, k), h = (V - 0.12) / 5; if (!(way && k < 2)) pane(m, a[1] + h / 2, F + 0.03, w - 0.03, h - 0.03, 0, c, warm(i, k)); }
+        else glowing(warm(i, k) ? 1 : 0, () => { const q = [on(l, k, 0.03), on(l + w, k, 0.03), on(l + w, k + 1, 0.03), on(l, k + 1, 0.03)]; faces([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], c); });
+      } }
+    const bar = (c, a, b, t) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), g = new THREE.CylinderGeometry(t, t, L, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.type = 'Cylinder'; A.addScaledVector(d, L / 2); add(g, c, A.x, A.y, A.z); };
+    for (let i = 0; i <= N; i++) { const u = -W / 2 + i * w; box(teal, u, 0.12, F + 0.05, 0.05, V - 0.12, 0.05); stroke(Array.from({ length: 9 }, (_, q) => on(u, 5 + q / 2, 0.05)), 0.9); }
+    for (let k = 0; k <= rows; k++) { const [, y, zz] = on(0, k, 0.05); box(teal, 0, y - 0.025, zz, W, 0.05, 0.05); }
+    for (const [u, k, l] of [[-0.6, 3.5, 1.5], [1.9, 3.5, 1.6], [3.7, 2.5, 1.4], [0.8, 4.5, 1.3], [-3.6, 4.5, 1.5]]) { const [, y] = on(0, k); box(yellow, u, y, F + 0.06, l, 0.07, 0.05); } // the yellow rails of the walkways inside
+    // the block behind, with its pink and green lines, and vents on the roof
+    box(pink, 0, H, -1.75, W - 0.5, 0.75, 1.5); for (const y of [H + 0.12, H + 0.56]) box('#16a877', 0, y, -0.98, W - 0.5, 0.07, 0.06); box(stone, 0, H + 0.75, -1.75, W - 0.34, 0.12, 1.66);
+    for (const u of [-3.2, 0.4, 3.6]) { box(yellow, u, H + 0.87, -1.8, 1.1, 0.4, 0.8); cyl(red, u + 0.95, H + 0.87, -1.7, 0.17, 0.17, 0.62); }
+    for (const s of [-1, 1]) for (const y of [0.9, 2.3, 3.7]) box(pink, s * (W / 2 + 0.01), y, -1, 0.06, 0.24, 2.8);
+    // the low pavilion in front
+    { const px = -3.55, pw = 3.1, pz = F + 0.62; box(stone, px, 0, pz, pw, 1.12, 1.25); box('#f3e9da', px, 1.12, pz, pw + 0.14, 0.2, 1.39); for (let i = 0; i < 6; i++) pane(px - 1.2 + i * 0.48, 0.52, pz + 0.65, 0.4, 0.66, 0, '#ffd98a', i % 3 > 0); for (const y of [0.98, 1.05]) stroke([[px - pw / 2, y, pz + 0.64], [px + pw / 2, y, pz + 0.64]], 0.4); }
+    // ducts, up the glass and over the edge of the roof
+    for (const [u, y0] of [[-4.55, 1.3], [-2.4, 1.3], [3.75, 0]]) {
+      const c = new THREE.CatmullRomCurve3([[y0, 0.4], [2, 0.4], [3.6, 0.4], [4.35, 0.26], [4.95, -0.3], [5.12, -0.95], [4.95, -1.6], [H - 0.1, -1.95]].map(([y, o]) => new THREE.Vector3(u, y, F + o)));
+      add(new THREE.TubeGeometry(c, 48, 0.27, 16), '#2fb3ae'); for (const y of [y0 + 0.05, 2.35, 3.5]) add(new THREE.TorusGeometry(0.28, 0.045, 8, 24), '#0f7f7c', u, y, F + 0.4, PI / 2);
+    }
+    // the red gateway
+    for (const u of [door - 0.6, door, door + 0.6]) pane(u, 0.68, F + 0.04, 0.55, 1.08, 0, '#ffd98a', true);
+    const G = F + 1.05, B = F + 0.35, l = door - 1.35, e = door + 1.6; for (const zz of [G, B]) { bar(red, [l, 0, zz], [l, 3.3, zz], 0.075); bar(red, [e, 0, zz], [e, 1.5, zz], 0.075); bar(red, [l, 1.5, zz], [e + 0.15, 1.5, zz], 0.075); bar(red, [l, 2.5, zz], [e, 1.62, zz], 0.055); bar(red, [l, 1.95, zz], [e - 0.9, 1.5, zz], 0.045); }
+    for (const [u, y] of [[l, 3.2], [l, 2.5], [l, 1.5], [e, 1.5], [door + 0.6, 1.5], [door - 0.4, 1.5]]) bar(red, [u, y, B], [u, y, G], 0.055); bar(red, [l - 0.75, 0, G], [l - 0.75, 3.95, G], 0.085);
+    for (let i = 0; i < 2; i++) box('#e4e1d8', door, 0, F + 0.5 - i * 0.16, 2.6, 0.05 + i * 0.05, 0.4);
   }
   function rezOne(x, z) {
     at(x, z); block(x, z, 7.2, 5.2); const o = { bay: 0.6, floor: 0.53, each: 2, ww: 0.19, wh: 0.3, piers: false, lines: true };
@@ -285,5 +321,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
     box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
   }
-  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, davisCentre, footbridge, rezOne, crisp };
+  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering5, engineering7, glassBridge, davisCentre, mathematics, rezOne, crisp };
 }

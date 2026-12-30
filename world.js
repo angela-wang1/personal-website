@@ -55,7 +55,7 @@ const ell = (x, z, cx, cz, rx, rz) => (hypot((x - cx) / rx, (z - cz) / rz) - 1) 
 const disc = (x, z, cx, cz, r) => r - hypot(x - cx, z - cz);
 function shore(x, z) {
   const wob = sin(x * 0.45) * 0.7 + sin(z * 0.6 + x * 0.13) * 0.7;
-  let d = min(x + 61, 71.5 - x, z + 25, 21 - z) + wob;
+  let d = min(x + 67, 71.5 - x, z + 25, 21 - z) + wob;
   d = min(d, ell(x, z, 6, 3, 19, 7.5) + wob * 0.4);              // Lake Ontario
   d = min(d, ell(x, z, -45, 11, 4.6, 2.6) + wob * 0.2);          // goose pond
   d = min(d, max(15 - z, 37 - x) + wob * 0.4);                   // harbour
@@ -275,8 +275,8 @@ const roads = [
   [2.4, '#b9a5a6', [[-57, 3], [-26, 3], [-18, -2], [-14, -8], [24, -8], [31, -2], [36, 3], [64, 3]]],
   [1.7, '#c9a877', [[-18, -2], [-17, 8], [-7, 13.6], [18, 13.6], [30, 9], [36, 3]]],
   [1.5, '#d9cbb8', [[44, 3], [44, 12.6], [56, 12.6]]],
-  [1.5, '#d9cbb8', [[-50.6, 3], [-50.6, -5]]],
-  [1.5, '#d9cbb8', [[-33.6, 3], [-33.6, -4.6]]],
+  [1.5, '#d9cbb8', [[-48.8, 3], [-48.8, -5]]],
+  [1.5, '#d9cbb8', [[-30.4, 3], [-30.4, -4.6]]],
   [1.5, '#d9cbb8', [[-21.8, 0], [-21.8, -4.6]]],
   [1.5, '#d9cbb8', [[22.4, -8], [22.4, -10]]],
   [1.5, '#d9cbb8', [[41.5, 3], [41.5, -4]]],
@@ -363,10 +363,10 @@ const roadDist = (x, z) => {
 /* ---------- Waterloo, in autumn ---------- */
 {
   // campus, from the map: north is up, drawn a little closer together than it is
-  const spots = { 'Mathematics & Computer': [-58, -10.8, 0.05, 0.13, { floors: 0.52 }], 'Engineering 3': [-43.8, -14.4, 0.032, 0.13], 'Engineering 5': [-40.2, -8.6, 0.052, 0.25, { floors: 1 }], 'Engineering 6': [-27.6, -9, 0.05, 0.28, { floors: 0.9 }],
+  const spots = { 'Engineering 3': [-43.8, -14.4, 0.032, 0.13], 'Engineering 6': [-27.4, -10.4, 0.05, 0.28, { floors: 0.9 }],
     'Dana Porter Library': [-55.6, 13.6, 0.045, 0.15, { floors: 0.4 }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08] };
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
-  build.davisCentre(-50.3, -8); build.engineering7(-33.6, -8); build.footbridge(-38.9, -37.3, -8.6, 3); build.rezOne(-21.8, -8.4);
+  build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5); build.rezOne(-21.8, -8.4);
   at(-24.6, -3.6); box('#7b8a92', 0, 0, 0, 1.6, 0.06, 0.8); for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.32, 0.04, 6, 16), ['#d8412f', '#2f6fb0', '#2b2f36', '#ffc62e'][i], -0.6 + i * 0.4, 0.38, 0, 0, PI / 2); block(-24.6, -3.6, 1.6, 0.8);
   home();
   // rail line
@@ -382,6 +382,7 @@ const winterW = (x, z) => smooth(-22, -14, x) * smooth(29, 22, x) * smooth(9, -1
 const grove = { pine: [], crownA: [], crownB: [], trunk: [] };
 function tree(x, z, s = 1) {
   if (!free(x, z)) return;
+  if (x < -24 && z > -7 && z < 0.5) return; // nor in front of the campus
   if (z > 11 && x > -58 && x < -42) return; // an open view of the Davis Centre across the pond
   if (z > 3 && z < 13 && (x < -24 || x > 34)) return; // nothing tall between the camera and the path
   for (let k = 0.5; k < 6; k += 0.5) if (roadDist(x, z - k) < 1.7) return; // keep the view of the path clear
@@ -392,7 +393,7 @@ function tree(x, z, s = 1) {
   block(x, z, 0.1, 0.1);
 }
 [[30, -9, 1.2], [33.8, -10, 1.3], [35.2, -7.4, 1], [31.6, -12.4, 1.4], [34.8, -13, 1.1], [29, -6.6, 1], [35.6, -4, 0.9], [42, 6.4, 0.9], [46, 9.4, 1], [54.4, 6.6, 0.9], [54.6, 10, 1], [40, 11.6, 1],
-  [-38.6, -3.8, 1.1], [-47.8, -9.6, 1.3], [-38.4, -11, 1.2], [-51.6, 9.4, 1.2], [-51, 13, 1], [-39, 13.6, 1.2], [-45, 16.6, 1.2], [-36.6, 6.4, 1.1], [-33, 14, 1.3], [-27.6, -7, 1]].forEach((t) => tree(...t));
+  [-47.8, -9.6, 1.3], [-38.4, -11, 1.2], [-51.6, 9.4, 1.2], [-51, 13, 1], [-39, 13.6, 1.2], [-45, 16.6, 1.2], [-36.6, 6.4, 1.1], [-33, 14, 1.3], [-27.6, -7, 1]].forEach((t) => tree(...t));
 for (let i = 0, n = 0; i < 2600 && n < 175; i++) {
   const x = -60 + rnd() * 146, z = -24 + rnd() * 44;
   if (shore(x, z) < 1.8 || roadDist(x, z) < 1.7 || !free(x, z) || (x > 35.5 && x < 74 && z > -20)) continue;
@@ -463,7 +464,7 @@ scene.add(stillMesh);
 
 /* ---------- lines on the ground: shores, ripples ---------- */
 base.identity(); root = null;
-for (let i = -62; i < 90; i += 0.5) for (let j = -27; j < 23; j += 0.5) { // trace the shore through a grid
+for (let i = -69; i < 90; i += 0.5) for (let j = -27; j < 23; j += 0.5) { // trace the shore through a grid
   const q = [[i, j], [i + 0.5, j], [i + 0.5, j + 0.5], [i, j + 0.5]], d = q.map(([x, z]) => shore(x, z) + 0.1), cross = [];
   for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; if (d[k] > 0 !== d[n] > 0) { const t = d[k] / (d[k] - d[n]); cross.push([q[k][0] + (q[n][0] - q[k][0]) * t, -0.36, q[k][1] + (q[n][1] - q[k][1]) * t]); } }
   if (cross.length === 2) stroke(cross, 0.9);
@@ -474,7 +475,7 @@ inkStrokes();
 /* ---------- ground and water ---------- */
 let deepSea;
 {
-  const W = 158, H = 58, g = new THREE.PlaneGeometry(W, H, 316, 116).rotateX(-PI / 2).translate(13, 0, -2);
+  const W = 168, H = 58, g = new THREE.PlaneGeometry(W, H, 336, 116).rotateX(-PI / 2).translate(8, 0, -2);
   const p = g.attributes.position, c = new Float32Array(p.count * 3), k = new THREE.Color(), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), d = shore(x, z), n = sin(x * 0.8 + z * 0.5) * sin(z * 0.9 - x * 0.3);
@@ -506,7 +507,7 @@ function lettering(text, font, color, h) {
 }
 const painted = [];
 const words = (t, x, z, h, c, y = 0.06) => { const m = lettering(t, 'italic 400 120px "Playfair Display"', c, h); m.rotation.x = -PI / 2; m.position.set(x, y, z); scene.add(bud(m)); painted.push(m.material); };
-words('New York', 50.6, 9, 3.4, '#b5533f'); words('Toronto', 1, -5.7, 2.5, '#3b6f8c'); words('Waterloo', -51.5, 6.6, 2.8, '#a8501f');
+words('New York', 50.6, 9, 3.4, '#b5533f'); words('Toronto', 1, -5.7, 2.5, '#3b6f8c'); words('Waterloo', -49.5, 6.6, 2.8, '#a8501f');
 words('Lake Ontario', -1.5, 6.6, 2.6, '#ffffff', -0.36);
 { const m = lettering('Canada | USA', '800 110px Overpass', '#173442', 0.46); m.position.set(30.4, 1.72, -5.5); scene.add(bud(m)); } // the border sign
 
@@ -583,7 +584,7 @@ for (let i = 0; i < 9000 && bloomAt.length < 900; i++) {
   bloomAt.push([x, z]);
 }
 // flower beds in the paved and snowy parts
-for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [36.6, -2.4], [-1.4, -10.2], [20.3, -9.9], [-57, -4], [-47.6, -3.6], [-37.4, -3.6], [-29.8, -3.6]]) {
+for (const [x, z] of [[43.6, 0.2], [55.6, 0.2], [36.6, -2.4], [-1.4, -10.2], [20.3, -9.9], [-55.2, -3.7], [-45.2, -3.6], [-36.6, -3.6], [-34, -3.6]]) {
   if (!free(x, z)) continue;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(bud(g)); part(g, new RoundedBoxGeometry(1.7, 0.42, 0.7, 2, 0.1), '#b97a5b', 0, 0.21, 0); part(g, B(1.5, 0.05, 0.5), '#6a4a3a', 0, 0.42, 0); block(x, z, 1.5, 0.5);
   for (let i = 0; i < 13; i++) bloomAt.push([x - 0.66 + (i % 7) * 0.22, z + (i < 7 ? 0.13 : -0.13), 0.42]);
@@ -673,9 +674,49 @@ const track = new THREE.CatmullRomCurve3(LINE.map(([x, z]) => new THREE.Vector3(
 const LEN = track.getLength(), END = LEN + 72; // after the walk, the last stretch is the launch
 const onTrack = (d, o = new THREE.Vector3()) => track.getPointAt(clamp(d / LEN, 0, 1), o);
 const whereX = (x) => { let a = 0, b = LEN; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (onTrack(m).x < x) a = m; else b = m; } return a; };
-{ // a pencilled dotted line shows where the walk goes
-  const n = floor(LEN / 1.1), q = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 14).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#8d8478' }), n), m = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) { const p = onTrack(i * 1.1); q.setMatrixAt(i, m.setPosition(p.x, 0.13, p.z)); } q.frustumCulled = false; scene.add(q);
+
+/* ---------- footprints: each animal leaves its own wherever it walks, and they fade after a few seconds ---------- */
+const LANE = { goose: 0.7, raccoon: -0.7, bear: 0, pigeon: 0.95 }; // how far to the side of the cat each one walks
+const beside = (d, lane, o) => { onTrack(d, o); if (lane) { const t = track.getTangentAt(clamp(d / LEN, 0, 1)); o.x -= t.z * lane; o.z += t.x * lane; } return o; };
+const prints = {}, now = { value: 0 }, KEEP = 360;
+let stamp = () => {};
+{
+  const flat = (...shapes) => { const p = []; for (const [g, x = 0, z = 0, a = 0, kx = 1, kz = 1] of shapes) { const q = g.toNonIndexed().scale(kx, kz, 1).rotateZ(-a).translate(x, z, 0).rotateX(-PI / 2).scale(1, 1, -1).attributes.position; for (let i = 0; i < q.count; i += 3) for (const k of [0, 2, 1]) p.push(q.getX(i + k), 0, q.getZ(i + k)); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); };
+  const dot = new THREE.CircleGeometry(1, 14), oval = (x, z, rx, rz, a) => [dot, x, z, a, rx, rz], poly = (pts) => [new THREE.ShapeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))))];
+  const shapes = {
+    cat: flat(oval(0, -0.04, 0.12, 0.095), oval(-0.145, 0.07, 0.042, 0.058, -0.4), oval(-0.052, 0.135, 0.043, 0.062, -0.1), oval(0.052, 0.135, 0.043, 0.062, 0.1), oval(0.145, 0.07, 0.042, 0.058, 0.4)),
+    goose: flat(poly([[0, -0.2], [0.05, -0.12], [0.23, 0.14], [0.12, 0.13], [0, 0.26], [-0.12, 0.13], [-0.23, 0.14], [-0.05, -0.12]])),
+    raccoon: flat(oval(0, -0.08, 0.12, 0.085), ...[-0.75, -0.35, 0, 0.35, 0.75].map((a) => oval(sin(a) * 0.2, -0.04 + cos(a) * 0.2, 0.03, 0.105, a))),
+    bear: flat(oval(0, -0.08, 0.24, 0.17), ...[-0.2, -0.105, 0, 0.105, 0.2].map((x) => oval(x, 0.2 - abs(x) * 0.45, 0.052, 0.066)), ...[-0.22, -0.115, 0, 0.115, 0.22].map((x) => oval(x, 0.34 - abs(x) * 0.45, 0.016, 0.045))),
+    pigeon: flat(...[-0.6, 0, 0.6].map((a) => oval(sin(a) * 0.12, cos(a) * 0.12, 0.024, 0.135, a)), oval(0, -0.09, 0.022, 0.09)),
+  };
+  // feet: how many. stride: ground covered by one full cycle. apart: half the distance between left and right. hind: where a back foot lands behind the front one, and its size
+  const gait = { cat: { feet: 4, stride: 2, apart: 0.27, hind: [0.52, 0.9, 0.9] }, goose: { feet: 2, stride: 1.15, apart: 0.17 }, raccoon: { feet: 4, stride: 2, apart: 0.24, hind: [0.52, 0.95, 1.3] }, bear: { feet: 4, stride: 2.6, apart: 0.4, hind: [0.8, 0.9, 1.35] }, pigeon: { feet: 2, stride: 0.7, apart: 0.11 } };
+  const ink = new THREE.MeshBasicMaterial({ color: '#4f4137', transparent: true, depthWrite: false, side: THREE.DoubleSide, ...keepAlpha });
+  ink.onBeforeCompile = (sh) => {
+    sh.uniforms.now = now; sh.uniforms.night = night; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float born; uniform float now; varying float vLeft;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeft = .9 * (1. - smoothstep(2.5, 5., now - born)); if (vLeft <= 0.) transformed *= 0.;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeft; uniform float night;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.62, .6, .86), night); gl_FragColor.a *= vLeft;');
+  };
+  for (const [name, g] of Object.entries(gait)) {
+    const geo = shapes[name], born = new THREE.InstancedBufferAttribute(new Float32Array(KEEP).fill(-99), 1); geo.setAttribute('born', born);
+    const mesh = new THREE.InstancedMesh(geo, ink, KEEP); mesh.frustumCulled = false; scene.add(mesh); prints[name] = { ...g, mesh, born, next: 0, left: g.stride / 4, side: 1, x: null, z: null };
+  }
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), k = new THREE.Vector3(), SIZE = 1.35;
+  stamp = (name, x, z) => { // called with where the animal is now; puts a foot down every half stride
+    const t = prints[name]; if (t.x === null) { t.x = x; t.z = z; return; }
+    const dx = x - t.x, dz = z - t.z, L = hypot(dx, dz); if (L < 0.02) return;
+    const ux = dx / L, uz = dz / L, a = Math.atan2(ux, uz), bird = t.feet === 2; let d = t.left;
+    for (; d <= L; d += t.stride / 2) {
+      t.side = -t.side;
+      for (let f = 0; f < t.feet / 2; f++) {
+        const back = f ? t.hind[0] : 0, out = t.side * (t.apart + (f ? 0.03 : 0)), i = t.next; t.next = (i + 1) % KEEP;
+        p.set(t.x + ux * (d - back) - uz * out, 0.105, t.z + uz * (d - back) + ux * out); k.set(SIZE * (f ? t.hind[1] : 1), 1, SIZE * (f ? t.hind[2] : 1));
+        t.mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, a - t.side * (bird ? -0.18 : 0.08)), k)); t.born.setX(i, now.value);
+      }
+      t.mesh.instanceMatrix.needsUpdate = t.born.needsUpdate = true;
+    }
+    t.left = d - L; t.x = x; t.z = z;
+  };
 }
 
 /* ---------- controls: scroll, swipe, arrow keys or the bar ---------- */
@@ -732,7 +773,7 @@ function step(dt) {
   if (abs(sp) > 0.15) { track.getTangentAt(clamp(w1 / LEN, 0, 1), tmp); me.dir = turn(me.dir, Math.atan2(tmp.x, tmp.z) + (sp < 0 ? PI : 0), min(1, dt * 11)); }
   const sw = min(1, me.v / 4);
   hero.position.set(me.x, calm ? 0 : abs(sin(me.phase)) * 0.1 * sw, me.z); hero.rotation.y = me.dir; hero.rotation.x = sw * 0.03;
-  poseCat(sw);
+  poseCat(sw); now.value = clock; if (me.s <= LEN + 0.5) stamp('cat', me.x, me.z);
 
   // the picture fills in
   const u = clamp((me.s - LEN) / (END - LEN), 0, 1), wide = smooth(0.12, 0.36, u), up = smooth(0.42, 0.78, u), lead = smooth(0.2, 5, me.s), tallView = camera.aspect < 1; // u: how far through the launch
@@ -743,9 +784,10 @@ function step(dt) {
   for (const n in pals) {
     const p = pals[n], g = p.g, on = me.s >= p.meet;
     if (on !== p.on) { p.on = on; if (on && !tour) say(Object.values(pals).every((q) => me.s >= q.meet) ? p.f.text + ' That is everyone!' : p.f.text, n, 4); }
-    if (on) onTrack(max(p.meet - 2, w1 - p.order * 1.75), tmp); else tmp.set(p.f.x, 0, p.f.z);
+    if (on) beside(max(p.meet - 2, w1 - p.order * 1.75), LANE[n], tmp); else tmp.set(p.f.x, 0, p.f.z);
     const ax = tmp.x - g.position.x, az = tmp.z - g.position.z, d = hypot(ax, az), k = calm ? 1 : 1 - Math.exp(-dt * 7);
     if (d > 0.05) { g.position.x += ax * k; g.position.z += az * k; g.rotation.y = turn(g.rotation.y, Math.atan2(ax, az), min(1, dt * 9)); } else if (!on) g.rotation.y = turn(g.rotation.y, sin(clock * 0.5 + n.length) * 0.9, min(1, dt * 3));
+    stamp(n, g.position.x, g.position.z);
     const gait = d > 0.15 && !calm ? 1 : 0; // a waddle
     g.position.y = gait * abs(sin(clock * 9 + p.order)) * 0.1; g.rotation.z += (gait * sin(clock * 9 + p.order) * 0.1 - g.rotation.z) * min(1, dt * 14);
   }
