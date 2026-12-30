@@ -334,14 +334,7 @@ const roadDist = (x, z) => {
   for (const b of city.to) if (abs(b[1] * 0.05 - 11.5) > 4.6) plain(b, 2 + b[1] * 0.05, -13.6 - 11 * b[2] / (b[2] + 420), 0.042, 0.036); // City Hall stands in the gap
   build.cityHall(13.5, -16.4); build.nathanPhillipsSquare(13.5, -10.45);
   build.cnTower(2, -14.4); build.rogersCentre(-6.1, -14.2);
-  // Roy Thomson Hall: a sloping glass drum, and the low convention centre and aquarium in front of it
-  at(6.9, -16.6); glowing(-1, () => {
-    cyl('#f3efe6', 0, 0, 0, 2.7, 2.7, 0.5, 36); cyl('#f3efe6', 0, 0.5, 0, 1.55, 2.5, 2.3, 36); cyl('#f3efe6', 0, 2.8, 0, 1.45, 1.55, 0.2, 36);
-    ring(0, 0.5, 0, 2.72, 0.9, 48); ring(0, 2.8, 0, 1.57, 0.9, 40); ring(0, 3, 0, 1.47, 0.8, 40);
-    for (let i = 0; i < 32; i++) for (const k of [-1, 1]) { const a = i / 32 * PI * 2, b = a + k * 0.4; stroke(Array.from({ length: 6 }, (_, j) => { const u = j / 5, t = a + (b - a) * u, r = 2.52 - 0.95 * u; return [cos(t) * r, 0.5 + 2.3 * u, sin(t) * r]; }), 0.5); }
-  });
-  block(6.9, -16.6, 5.4, 5.4);
-  at(5.3, -11.4); glowing(-1, () => { for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.62, 0.62, 2.6, 24, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2).rotateY(PI / 2), '#f3efe6', -1.5 + i * 1, 0.1, 0); box('#f3efe6', 0, 0, 0, 4.2, 0.35, 2.7); }); block(5.3, -11.4, 4.2, 2.8);
+  build.royThomsonHall(6.5, -14.6);
   // bay-and-gable houses
   [['#c4473a', '#2c6e8a'], ['#e8a93b', '#7a2f4a'], ['#4f8f8b', '#d8412f']].forEach(([wall, door], i) => {
     at(-16.4 + i * 2.35, -13.4); box(wall, 0, 0, 0, 2.2, 3.1, 3); roof(wall, 0, 3.1, 0, 2.2, 1.6, 3);
@@ -592,9 +585,6 @@ const taxi = (g) => { part(g, B(2.3, 0.5, 1.05), '#ffc21a', 0, 0.5, 0); part(g, 
 ride(taxi, 40, 3.55, 37.5, 56.5, 3.6); ride(taxi, 52, 2.45, 37.5, 56.5, 2.8);
 const tram = (c, low) => (g) => { part(g, B(5.2, 0.85, 1.2), c, 0, 0.65, 0); part(g, B(5.1, 0.62, 1.14), '#fbf3e2', 0, 1.36, 0); part(g, B(5.2, 0.16, 1.2), low, 0, 1.75, 0); for (let i = 0; i < 6; i++) part(g, B(0.62, 0.44, 1.18), '#3d5563', -2.1 + i * 0.84, 1.36, 0); part(g, B(0.05, 0.7, 0.05), '#555', 0, 2.1, 0, 0, 0, 0.5); wheels(g, [-1.6, 1.6], 0.52); };
 ride(tram('#d02f28', '#d02f28'), -4, -8.5, -12, 4.5, 2.4); ride(tram('#2f6fb0', '#e9eef0'), -40, -1, -56, -30, 2.4);
-const ferry = ride((g) => { part(g, B(3, 0.6, 1.3), '#ffffff', 0, 0, 0); part(g, B(2, 0.6, 1), '#f7ecda', 0, 0.55, 0); part(g, B(2.2, 0.12, 1.15), '#d8412f', 0, 0.9, 0); part(g, Y(0.16, 0.18, 0.7), '#2c6e8a', -0.4, 1.2, 0); }, 0, 0, -8, 5, 1.2);
-ferry.position.y = -0.25; ferry.userData.boat = true;
-
 /* ---------- leaves, snow and petals ---------- */
 const NP = 260, fp = new Float32Array(NP * 3), fc = new Float32Array(NP * 3), fr = Array.from({ length: NP }, () => random());
 for (let i = 0; i < NP; i++) { fp[i * 3] = random() * 44; fp[i * 3 + 1] = random() * 14; fp[i * 3 + 2] = random() * 34; }
@@ -820,11 +810,10 @@ function step(dt) {
     g.position.y = gait * abs(sin(clock * 9 + p.order)) * 0.1; g.rotation.z += (gait * sin(clock * 9 + p.order) * 0.1 - g.rotation.z) * min(1, dt * 14);
   }
   for (const r of rides) {
-    const g = r.g, ahead = (me.x - g.position.x) * r.dir, boat = g.userData.boat;
-    const wait = calm || (!boat && abs(me.z - g.position.z) < 0.9 && ahead > -0.5 && ahead < 5);
+    const g = r.g, ahead = (me.x - g.position.x) * r.dir;
+    const wait = calm || (abs(me.z - g.position.z) < 0.9 && ahead > -0.5 && ahead < 5);
     r.v += ((wait ? 0 : r.speed) - r.v) * min(1, dt * 6); g.position.x += r.v * r.dir * dt;
     if (g.position.x > r.b) r.dir = -1; if (g.position.x < r.a) r.dir = 1;
-    if (boat) { g.position.z = 0; g.rotation.z = sin(clock * 1.4) * 0.04; }
   }
   // what is nearby
   if (u > 0.1) capUntil = 0;
