@@ -241,6 +241,38 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     box('#46525a', 0, 0, D / 2 + 0.05, 1.9, 1.35, 0.08); pane(-0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); pane(0.42, 0.62, D / 2 + 0.11, 0.78, 1.1, 0, '#ffd98a', true); box('#f0c33c', 0, 1.38, D / 2 + 0.35, 2.3, 0.1, 0.8);
     for (let i = 0; i < 3; i++) box('#e4e1d8', 0, 0, D / 2 + 0.95 - i * 0.18, 2.4, 0.05 + i * 0.05, 0.2);
   }
+  function davisCentre(x, z) { // pink walls with green lines, a glass hall through the middle, and its pipes on show in bright paint, like a circuit board
+    at(x, z, 0, 0, 1.12); const W = 9.8, H = 4.4, D = 5, a = 1.75, w = W / 2 - a, F = D / 2, fl = H / 3, pink = '#ff9a8c', green = '#12a374', red = '#e8291f', yellow = '#ffc400', aqua = '#1fbfd0', glass = '#79cfd0';
+    block(x, z, W * 1.12, D * 1.12 + 0.6);
+    const pipe = (c, r, ...p) => { for (let i = 1; i < p.length; i++) { // straight runs with a round joint at every bend
+      const A = new THREE.Vector3(...p[i - 1]), d = new THREE.Vector3(...p[i]).sub(A), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.type = 'Cylinder'; A.addScaledVector(d, 0.5); add(g, c, A.x, A.y, A.z);
+      if (i < p.length - 1) add(new THREE.SphereGeometry(r * 1.02, 14, 10), c, ...p[i]);
+    } };
+    for (const s of [-1, 1]) {
+      const cx = s * (a + w / 2), out = s * W / 2;
+      box(pink, cx, 0, 0, w, H, D); box('#ffe3d6', cx, H, 0, w + 0.14, 0.16, D + 0.14); box('#c9705f', cx, 0, 0, w + 0.06, 0.18, D + 0.06);
+      for (let j = 0; j < 3; j++) { const y = j * fl + 0.34, h = 0.74;
+        for (let i = 0; i < 7; i++) pane(cx + (i - 3) * 0.41, y + h / 2, F + 0.03, 0.34, h, 0, glass); for (const v of [y - 0.1, y + h + 0.02]) box(green, cx, v, F + 0.03, w - 0.1, 0.08, 0.08);
+        for (let i = 0; i < 9; i++) pane(out + s * 0.03, y + h / 2, (i - 4) * 0.52, 0.42, h, s * PI / 2, glass); for (const v of [y - 0.1, y + h + 0.02]) box(green, out + s * 0.03, v, 0, 0.08, 0.08, D - 0.1);
+      }
+    }
+    // the hall: green glazing bars under a round glass roof
+    const arch = new THREE.Shape(), top = 3.75, T = F + 0.25; arch.moveTo(-a, 0); arch.lineTo(a, 0); for (let i = 0; i <= 10; i++) arch.lineTo(cos(i * PI / 10) * a, top + sin(i * PI / 10) * a);
+    crisp(new THREE.ExtrudeGeometry(arch, { depth: D + 0.3, bevelEnabled: false }), '#bfe9e2', 0, 0, -F - 0.05);
+    const under = (u) => top + Math.sqrt(max(0, a * a - u * u)), n = 6, b = 2 * a / n, rh = 0.62;
+    for (let i = 0; i < n; i++) { const u = -a + (i + 0.5) * b, lid = min(under(u - b / 2), under(u + b / 2)); for (let y = 1.42; y + rh * 0.6 < lid; y += rh) { const h = min(rh, lid - y) - 0.07; pane(u, y + h / 2 + 0.03, T + 0.02, b - 0.08, h, 0, '#8fe0d8', (i * 7 + round(y * 9)) % 3 > 0); } }
+    for (let i = 1; i < n; i++) { const u = -a + i * b; box(green, u, 1.4, T + 0.05, 0.07, under(u) - 1.42, 0.07); }
+    for (let y = 1.4; y < top + a - 0.3; y += rh) { const l = y > top ? Math.sqrt(a * a - (y - top) ** 2) : a; box(green, 0, y - 0.03, T + 0.05, l * 2 - 0.04, 0.07, 0.07); }
+    { const P = []; for (let i = 0; i <= 20; i++) P.push(new THREE.Vector3(cos(i * PI / 20) * a, top + sin(i * PI / 20) * a, T + 0.02)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 40, 0.09, 8), green); }
+    // the way in
+    for (const u of [-1.2, -0.4, 0.4, 1.2]) pane(u, 0.62, T + 0.03, 0.68, 1.12, 0, '#ffd98a', true); box(red, 0, 1.28, T + 0.45, 3.1, 0.12, 0.95); for (let i = 0; i < 3; i++) box('#e4e1d8', 0, 0, T + 0.95 - i * 0.16, 3.2, 0.05 + i * 0.05, 0.2);
+    // pipes: red around the door, yellow and aqua over the roof and down the walls
+    for (const s of [-1, 1]) { pipe(red, 0.16, [s * 1.95, 0, T + 0.3], [s * 1.95, 3.5, T + 0.3], [s * 1.95, 3.5, F - 0.2]); pipe(red, 0.1, [s * 1.55, 0, T + 0.82], [s * 1.55, 1.3, T + 0.82]); }
+    pipe(yellow, 0.2, [-4.25, 0.1, F + 0.26], [-4.25, H + 0.5, F + 0.26], [-4.25, H + 0.5, -0.4], [-2.1, H + 0.5, -0.4]); pipe(aqua, 0.2, [4.25, 0.1, F + 0.26], [4.25, H + 0.5, F + 0.26], [4.25, H + 0.5, -0.4], [2.1, H + 0.5, -0.4]);
+    for (const y of [1.45, 2.95]) { box('#7a4a44', -4.25, y, F + 0.24, 0.5, 0.07, 0.46); box('#7a4a44', 4.25, y, F + 0.24, 0.5, 0.07, 0.46); }
+    box(aqua, -3.1, H + 0.16, -1.3, 1.9, 0.75, 1.3); box(yellow, 3.1, H + 0.16, -1.3, 1.9, 0.75, 1.3); for (const s of [-1, 1]) for (const k of [-0.5, 0.1]) cyl(red, s * 3.1 + k, H + 0.91, -1.2, 0.15, 0.15, 0.5);
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) stroke([[s * 3.1 - 0.75 + i * 0.3, H + 0.26, -0.64], [s * 3.1 - 0.75 + i * 0.3, H + 0.82, -0.64]], 0.4);
+  }
   function footbridge(x0, x1, z, y) { // the glazed walkway between Engineering 5 and 7
     at((x0 + x1) / 2, z); const L = x1 - x0; box('#dcebee', 0, y, 0, L, 0.95, 1); box('#fbfaf6', 0, y + 0.95, 0, L, 0.1, 1.15); box('#fbfaf6', 0, y - 0.1, 0, L, 0.1, 1.15);
     for (let i = 0; i <= L / 0.22; i++) { const u = -L / 2 + i * 0.22; stroke([[u, y, 0.52], [u + (i % 2 ? 0.22 : -0.22), y + 0.95, 0.52]], 0.5); }
@@ -253,5 +285,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     for (const s of [-1, 1]) pane(s * 0.4, 0.62, 2.64, 0.74, 1.1, 0, '#ffd98a', true); box('#2f8f83', 0, 1.42, 3.05, 3, 0.1, 0.9);
     box('#eceae4', -1.9, 9.6, -0.4, 1.4, 0.5, 1.6); box('#eceae4', 1.7, 10.8, -0.4, 1.4, 0.5, 1.6);
   }
-  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, footbridge, rezOne, crisp };
+  return { empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, engineering7, davisCentre, footbridge, rezOne, crisp };
 }

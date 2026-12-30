@@ -363,10 +363,10 @@ const roadDist = (x, z) => {
 /* ---------- Waterloo, in autumn ---------- */
 {
   // campus, from the map: north is up, drawn a little closer together than it is
-  const spots = { 'Mathematics & Computer': [-57.4, -8.6, 0.05, 0.13, { floors: 0.52 }], 'William G. Davis Computer Research Centre': [-50.4, -10.6, 0.043, 0.13], 'Engineering 3': [-44.9, -8, 0.032, 0.13], 'Engineering 5': [-40.2, -8.6, 0.052, 0.25, { floors: 1 }], 'Engineering 6': [-27.6, -9, 0.05, 0.28, { floors: 0.9 }],
+  const spots = { 'Mathematics & Computer': [-58, -10.8, 0.05, 0.13, { floors: 0.52 }], 'Engineering 3': [-43.8, -14.4, 0.032, 0.13], 'Engineering 5': [-40.2, -8.6, 0.052, 0.25, { floors: 1 }], 'Engineering 6': [-27.6, -9, 0.05, 0.28, { floors: 0.9 }],
     'Dana Porter Library': [-55.6, 13.6, 0.045, 0.15, { floors: 0.4 }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08] };
-  for (const b of city.uw) { const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
-  build.engineering7(-33.6, -8); build.footbridge(-38.9, -37.3, -8.6, 3); build.rezOne(-21.8, -8.4);
+  for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
+  build.davisCentre(-50.3, -8); build.engineering7(-33.6, -8); build.footbridge(-38.9, -37.3, -8.6, 3); build.rezOne(-21.8, -8.4);
   at(-24.6, -3.6); box('#7b8a92', 0, 0, 0, 1.6, 0.06, 0.8); for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.32, 0.04, 6, 16), ['#d8412f', '#2f6fb0', '#2b2f36', '#ffc62e'][i], -0.6 + i * 0.4, 0.38, 0, 0, PI / 2); block(-24.6, -3.6, 1.6, 0.8);
   home();
   // rail line
@@ -382,6 +382,7 @@ const winterW = (x, z) => smooth(-22, -14, x) * smooth(29, 22, x) * smooth(9, -1
 const grove = { pine: [], crownA: [], crownB: [], trunk: [] };
 function tree(x, z, s = 1) {
   if (!free(x, z)) return;
+  if (z > 11 && x > -58 && x < -42) return; // an open view of the Davis Centre across the pond
   if (z > 3 && z < 13 && (x < -24 || x > 34)) return; // nothing tall between the camera and the path
   for (let k = 0.5; k < 6; k += 0.5) if (roadDist(x, z - k) < 1.7) return; // keep the view of the path clear
   const w = winterW(x, z), r = rnd() * 6;
@@ -391,7 +392,7 @@ function tree(x, z, s = 1) {
   block(x, z, 0.1, 0.1);
 }
 [[30, -9, 1.2], [33.8, -10, 1.3], [35.2, -7.4, 1], [31.6, -12.4, 1.4], [34.8, -13, 1.1], [29, -6.6, 1], [35.6, -4, 0.9], [42, 6.4, 0.9], [46, 9.4, 1], [54.4, 6.6, 0.9], [54.6, 10, 1], [40, 11.6, 1],
-  [-47.6, -4, 1.1], [-38.6, -3.8, 1.1], [-47.8, -9.6, 1.3], [-38.4, -11, 1.2], [-51.6, 9.4, 1.2], [-51, 13, 1], [-39, 13.6, 1.2], [-45, 16.6, 1.2], [-36.6, 6.4, 1.1], [-33, 14, 1.3], [-27.6, -7, 1]].forEach((t) => tree(...t));
+  [-38.6, -3.8, 1.1], [-47.8, -9.6, 1.3], [-38.4, -11, 1.2], [-51.6, 9.4, 1.2], [-51, 13, 1], [-39, 13.6, 1.2], [-45, 16.6, 1.2], [-36.6, 6.4, 1.1], [-33, 14, 1.3], [-27.6, -7, 1]].forEach((t) => tree(...t));
 for (let i = 0, n = 0; i < 2600 && n < 175; i++) {
   const x = -60 + rnd() * 146, z = -24 + rnd() * 44;
   if (shore(x, z) < 1.8 || roadDist(x, z) < 1.7 || !free(x, z) || (x > 35.5 && x < 74 && z > -20)) continue;
