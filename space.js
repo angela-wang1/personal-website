@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 const { PI, sin, cos, min, max, floor, sqrt } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const HIGH = 300; // how far up the space scene is
-export const PAD = { x: 66.4, z: 2.6 };
+export const PAD = { x: 118.2, z: -9.2 };
 const height = (u) => 42 * clamp((u - 0.13) / 0.29, 0, 1) ** 2 + (HIGH - 42) * smooth(0.4, 0.78, u);
 
 export default function makeSpace({ scene, part, pen, light, night, soft }) {
