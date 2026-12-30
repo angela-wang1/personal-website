@@ -401,5 +401,5 @@ export default function monuments({ at, add, box, cyl, stroke, ring, pane, glowi
     add(new THREE.PlaneGeometry(9.8, 1.7).rotateX(-PI / 2), '#dcb09a', 0.1, 0.02, F + 1.75); for (let i = 0; i <= 8; i++) stroke([[-4.8, 0.025, F + 0.9 + i * 0.2125], [5, 0.025, F + 0.9 + i * 0.2125]], 0.35); for (let i = 0; i <= 30; i++) stroke([[-4.8 + i * 0.3267, 0.025, F + 0.9], [-4.8 + i * 0.3267, 0.025, F + 2.6]], 0.3);
     bikes(-4.7, F + 1.55, 8); bikes(2.3, F + 0.6, 3); bikes(4.25, F + 0.7, 2); person(-0.1, F + 1.7, '#2f6fb0'); person(0.75, F + 1.95, '#f0a531'); person(-1.75, F + 2.1, '#7a4a83'); person(3.1, F + 1.6, '#3e8b4f');
   }
-  return { panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, royThomsonHall, engineering5, engineering7, glassBridge, davisCentre, mathematics, crisp };
+  return { person, panel, empireState, chrysler, timesBuilding, timesSquare, flatiron, oneWorldTrade, launchPad, cnTower, cityHall, nathanPhillipsSquare, rogersCentre, royThomsonHall, engineering5, engineering7, glassBridge, davisCentre, mathematics, crisp };
 }

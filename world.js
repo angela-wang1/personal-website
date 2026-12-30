@@ -5,6 +5,7 @@ import friendInfo from './friends.js';
 import city from './city.js';
 import monuments from './monuments.js';
 import makeSpace, { PAD } from './space.js';
+import vehicles, { LIT } from './vehicles.js';
 
 const $ = (s) => document.querySelector(s);
 const phone = matchMedia('(pointer: coarse)').matches; // draw a little less on phones
@@ -335,6 +336,11 @@ const roadDist = (x, z) => {
   build.cityHall(13.5, -16.4); build.nathanPhillipsSquare(13.5, -10.45);
   build.cnTower(2, -14.4); build.rogersCentre(-6.1, -14.2);
   build.royThomsonHall(6.5, -14.6);
+  // the streetcar line: rails set in the road, the wire on poles, and a stop
+  home(); for (const z of [-8.9, -8.1]) for (const o of [0, 0.07]) stroke([[-15, 0.075, z + o], [24.4, 0.075, z + o]], 0.7); for (let x = -14.4; x < 24.4; x += 1.3) stroke([[x, 0.074, -9.05], [x, 0.074, -7.85]], 0.3);
+  for (const x of [-13.6, -2.2, 8.2, 21.4]) { at(x, -9.55); cyl('#6f7a80', 0, 0, 0, 0.05, 0.075, 3.6, 12); cyl('#6f7a80', 0, 0, 0, 0.12, 0.13, 0.3, 14); stroke([[0, 3.3, 0], [0, 3.02, 1.05]], 1.2); stroke([[0, 3.55, 0], [0, 3.05, 0.95]], 0.5); }
+  home(); for (const [a, b] of [[-13.6, -2.2], [-2.2, 8.2], [8.2, 21.4]]) stroke(Array.from({ length: 11 }, (_, k) => [a + (b - a) * k / 10, 2.98 - sin(k / 10 * PI) * 0.1, -8.5]), 0.6);
+  at(-1.2, -9.7); cyl('#c9cfd1', 0, 0, 0, 0.035, 0.035, 1.7, 10); box('#ffffff', 0, 1.2, 0.02, 0.36, 0.62, 0.05); box('#d9252a', 0, 1.62, 0.025, 0.36, 0.2, 0.06); stroke([[-0.11, 1.5, 0.06], [0.11, 1.5, 0.06]], 0.7); stroke([[-0.11, 1.4, 0.06], [0.06, 1.4, 0.06]], 0.7);
   // bay-and-gable houses
   [['#c4473a', '#2c6e8a'], ['#e8a93b', '#7a2f4a'], ['#4f8f8b', '#d8412f']].forEach(([wall, door], i) => {
     at(-16.4 + i * 2.35, -13.4); box(wall, 0, 0, 0, 2.2, 3.1, 3); roof(wall, 0, 3.1, 0, 2.2, 1.6, 3);
@@ -359,10 +365,18 @@ const roadDist = (x, z) => {
     'Dana Porter Library': [-55.6, 13.6, 0.045, 0.15, { floors: 0.4 }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08] };
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
   build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
-  at(-24.6, -3.6); box('#7b8a92', 0, 0, 0, 1.6, 0.06, 0.8); for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.32, 0.04, 6, 16), ['#d8412f', '#2f6fb0', '#2b2f36', '#ffc62e'][i], -0.6 + i * 0.4, 0.38, 0, 0, PI / 2); block(-24.6, -3.6, 1.6, 0.8);
   home();
-  // rail line
-  for (const z of [-1.3, -0.7]) box('#77706d', -43, 0.05, z, 32, 0.08, 0.09); for (let x = -58.6; x < -27; x += 0.6) box('#8a6a50', x, 0.02, -1, 0.2, 0.05, 1);
+  // the ION line: concrete ties in gravel, two rails, a wire on steel masts, and a stop
+  lying = true; add(new THREE.PlaneGeometry(58, 1.75).rotateX(-PI / 2), '#cdc5b8', -49, 0.036, -1); lying = false;
+  for (let x = -77.6; x < -20.4; x += 0.5) box('#e4dfd4', x, 0.03, -1, 0.2, 0.05, 1.3);
+  for (const z of [-1.4, -0.6]) { box('#7d6a60', -49, 0.08, z, 58, 0.07, 0.07); stroke([[-78, 0.16, z - 0.03], [-20, 0.16, z - 0.03]], 0.4); }
+  for (let i = 0; i < 260; i++) { const x = -78 + rnd() * 58, z = -1 + (rnd() < 0.5 ? -1 : 1) * (0.68 + rnd() * 0.17); stroke([[x, 0.05, z], [x + 0.05, 0.05, z + 0.02]], 0.6); }
+  for (const x of [-48.8, -30.4]) { box('#ded8cc', x, 0.03, -1, 1.7, 0.1, 1.9); for (const z of [-1.4, -0.6]) stroke([[x - 0.85, 0.135, z], [x + 0.85, 0.135, z]], 0.8); box('#f3c93b', x, 0.031, 0.05, 1.6, 0.03, 0.16); }
+  const masts = [-76, -66, -56, -46, -36, -26]; for (const x of masts) { cyl('#8d979d', x, 0, -2.15, 0.055, 0.075, 3.5, 12); cyl('#b9b2a8', x, 0, -2.15, 0.16, 0.18, 0.12, 14); stroke([[x, 3.1, -2.15], [x, 3.12, -0.95]], 1.4); stroke([[x, 3.42, -2.15], [x, 3.12, -1.1]], 0.6); stroke([[x, 2.85, -2.15], [x, 2.95, -1]], 0.6); block(x, -2.15, 0.2, 0.2); }
+  for (let i = 1; i < masts.length; i++) { const a = masts[i - 1], b = masts[i]; stroke(Array.from({ length: 13 }, (_, k) => [a + (b - a) * k / 12, 3.12 - sin(k / 12 * PI) * 0.16 + 0.12, -1]), 0.6); stroke([[a, 2.86, -1], [b, 2.86, -1]], 0.6); for (let k = 1; k < 8; k++) { const t = k / 8; stroke([[a + (b - a) * t, 2.86, -1], [a + (b - a) * t, 3.24 - sin(t * PI) * 0.16, -1]], 0.3); } }
+  at(-24.7, -2.75); box('#dcd6ca', 0, 0, 0, 5, 0.2, 1.2); box('#f3c93b', 0, 0.2, 0.52, 5, 0.02, 0.13); for (let i = 1; i < 10; i++) stroke([[-2.5 + i * 0.5, 0.21, -0.6], [-2.5 + i * 0.5, 0.21, 0.45]], 0.3);
+  box('#eef3f5', -0.4, 1.62, -0.2, 2.8, 0.09, 0.95); box('#1c6fd0', -0.4, 1.71, -0.2, 2.8, 0.06, 0.95); for (const u of [-1.7, -0.4, 0.9]) box('#59636b', u, 0.2, -0.5, 0.07, 1.42, 0.07); for (let i = 0; i < 6; i++) pane(-1.48 + i * 0.43, 0.95, -0.52, 0.39, 1.1, 0, ['#b4dce8', '#cbe8f0'][i % 2], i % 3 === 0); box('#a9744c', -0.4, 0.5, -0.25, 1.7, 0.06, 0.3); for (const u of [-1.1, 0.3]) box('#59636b', u, 0.2, -0.25, 0.05, 0.3, 0.25);
+  box('#1c6fd0', 1.85, 0.2, -0.1, 0.42, 1.75, 0.14); box('#ffffff', 1.85, 1.55, -0.02, 0.32, 0.22, 0.02); for (let i = 0; i < 4; i++) stroke([[1.72, 1.3 - i * 0.13, -0.02], [1.98, 1.3 - i * 0.13, -0.02]], 0.5); build.person(-1.2, 0.1, '#7a4a83', 0.2); build.person(1.3, 0.2, '#e2a13b', 0.2); build.person(0.6, -0.1, '#3b4a63', 0.2); block(-24.7, -2.75, 5, 1.2); home();
 }
 
 /* ---------- the gateway to the university, and the New York sign (their lettering comes later) ---------- */
@@ -580,11 +594,10 @@ for (const [name, f] of Object.entries(friendInfo)) {
 
 const rides = [];
 function ride(build, x, z, a, b, speed) { const g = new THREE.Group(); build(g); g.position.set(x, 0, z); scene.add(bud(g)); rides.push({ g, a, b, speed, dir: 1, v: speed }); return g; }
-const wheels = (g, xs, zz) => { for (const x of xs) for (const s of [-1, 1]) part(g, Y(0.24, 0.24, 0.14), '#2b2f36', x, 0.24, s * zz, PI / 2); };
-const taxi = (g) => { part(g, B(2.3, 0.5, 1.05), '#ffc21a', 0, 0.5, 0); part(g, B(1.25, 0.46, 0.92), '#3d5563', -0.1, 0.96, 0); part(g, B(1.15, 0.1, 0.9), '#ffc21a', -0.1, 1.22, 0); part(g, B(0.4, 0.18, 0.24), '#ffffff', -0.1, 1.36, 0); for (let i = 0; i < 6; i++) part(g, B(0.14, 0.12, 1.07), '#2b2f36', -0.9 + i * 0.34, 0.6, 0); wheels(g, [-0.7, 0.7], 0.5); };
-ride(taxi, 40, 3.55, 37.5, 56.5, 3.6); ride(taxi, 52, 2.45, 37.5, 56.5, 2.8);
-const tram = (c, low) => (g) => { part(g, B(5.2, 0.85, 1.2), c, 0, 0.65, 0); part(g, B(5.1, 0.62, 1.14), '#fbf3e2', 0, 1.36, 0); part(g, B(5.2, 0.16, 1.2), low, 0, 1.75, 0); for (let i = 0; i < 6; i++) part(g, B(0.62, 0.44, 1.18), '#3d5563', -2.1 + i * 0.84, 1.36, 0); part(g, B(0.05, 0.7, 0.05), '#555', 0, 2.1, 0, 0, 0, 0.5); wheels(g, [-1.6, 1.6], 0.52); };
-ride(tram('#d02f28', '#d02f28'), -4, -8.5, -12, 4.5, 2.4); ride(tram('#2f6fb0', '#e9eef0'), -40, -1, -56, -30, 2.4);
+const { ion, ttc, taxi } = vehicles({ part, B, Y, board });
+ride(taxi, 40, 3.55, 37.5, 56.5, 3.6).userData.turns = true; ride(taxi, 52, 2.2, 37.5, 56.5, 2.8).userData.turns = true;
+ride(ttc, -4, -8.5, -9, 4.5, 2.4); ride(ion, -40, -1, -58, -28, 2.6);
+
 /* ---------- leaves, snow and petals ---------- */
 const NP = 260, fp = new Float32Array(NP * 3), fc = new Float32Array(NP * 3), fr = Array.from({ length: NP }, () => random());
 for (let i = 0; i < NP; i++) { fp[i * 3] = random() * 44; fp[i * 3 + 1] = random() * 14; fp[i * 3 + 2] = random() * 34; }
@@ -659,7 +672,7 @@ function setNight(t) {
   scene.fog.color.set(mix('#d3ecf0', '#39336f', t)); between(air.color, '#f2f8ff', '#6f7fd6', t); between(air.groundColor, '#d8b596', '#4a3a78', t); air.intensity = 2.1 - 1.15 * t;
   between(sun.color, '#ffe7c2', '#93a8ff', t); sun.color.lerp(col.set('#fff0da'), out); sun.intensity = 2.3 - 1.65 * t + 2.4 * out; deepSea.color.copy(dayLand[0]).lerp(dayLand[1], t);
   for (const m of painted) m.color.setScalar(1 - 0.35 * t);
-  mat('#3d5563').emissive.set('#ffb85c').multiplyScalar(t); mat('#ffffff').emissive.set('#ffffff').multiplyScalar(t * 0.05);
+  for (const c of ['#3d5563', LIT]) mat(c).emissive.set('#ffb85c').multiplyScalar(t); mat('#ffffff').emissive.set('#ffffff').multiplyScalar(t * 0.05);
   poolM.opacity = 0.62 * t; halos.material.opacity = 0.85 * t; stars.material.opacity = t * w * (1 - out); moonM.opacity = craterM.opacity = t * w; moon.visible = t * w > 0 && out < 0.3; glowM.opacity = 0.55 * t * w; fireflies.material.opacity = t * w; lantern.intensity = 14 * t * (1 - out);
   cloudM.color.setScalar(1 - 0.6 * t); cloudM.emissiveIntensity = 0.55 * (1 - t);
 }
@@ -811,9 +824,10 @@ function step(dt) {
   }
   for (const r of rides) {
     const g = r.g, ahead = (me.x - g.position.x) * r.dir;
-    const wait = calm || (abs(me.z - g.position.z) < 0.9 && ahead > -0.5 && ahead < 5);
+    const wait = calm || (abs(me.z - g.position.z) < 0.9 && ahead > -0.5 && ahead < 7);
     r.v += ((wait ? 0 : r.speed) - r.v) * min(1, dt * 6); g.position.x += r.v * r.dir * dt;
     if (g.position.x > r.b) r.dir = -1; if (g.position.x < r.a) r.dir = 1;
+    if (g.userData.turns) g.rotation.y += ((r.dir < 0 ? PI : 0) - g.rotation.y) * min(1, dt * 5);
   }
   // what is nearby
   if (u > 0.1) capUntil = 0;
