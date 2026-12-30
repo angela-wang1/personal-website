@@ -58,12 +58,22 @@ scene.add(sun, sun.target);
 /* ---------- the land: distance to the nearest shore, positive on land ---------- */
 const ell = (x, z, cx, cz, rx, rz) => (hypot((x - cx) / rx, (z - cz) / rz) - 1) * min(rx, rz);
 const disc = (x, z, cx, cz, r) => r - hypot(x - cx, z - cz);
+// the pond by Ring Road at the University of Waterloo and the creek through it, from the map (metres from Engineering 5, made smaller)
+const POND = [[-545, -204], [-546, -222], [-534, -234], [-518, -239], [-520, -243], [-515, -245], [-507, -241], [-501, -246], [-484, -247], [-472, -233], [-471, -222], [-482, -222], [-492, -218], [-499, -208], [-515, -200], [-542, -198]].map(([e, n]) => [-60 + (e + 508) * 0.125, 12 - (n + 222) * 0.095]);
+const CREEK = [[-90, 11], [-82, 9.9], [-75, 10.5], [-69, 9.8], [-64.2, 10.2], [-60, 12], [-56, 12], [-53.9, 12.2], [-53.1, 13.6], [-52.6, 15.4], [-51.6, 18], [-51.8, 26]];
+const toLine = (x, z, [a, b], [c, d]) => { const t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); return hypot(x - a - t * (c - a), z - b - t * (d - b)); };
+function campusWater(x, z) { // negative in the pond and the creek
+  if (z < 6) return 9; let near = 1e3, inside = false, creek = 1e3;
+  for (let i = 0, j = POND.length - 1; i < POND.length; j = i++) { const p = POND[i], q = POND[j]; near = min(near, toLine(x, z, p, q)); if (p[1] > z !== q[1] > z && x < (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) + p[0]) inside = !inside; }
+  for (let i = 1; i < CREEK.length; i++) creek = min(creek, toLine(x, z, CREEK[i - 1], CREEK[i]));
+  return max(min(inside ? -near : near, creek - 0.62), 0.42 - ell(x, z, -61.6, 11.5, 0.75, 0.34) - 0.42 > 0 ? 0.25 : -9); // a sandbar in the middle
+}
 function shore(x, z) {
   const wob = sin(x * 0.45) * 0.7 + sin(z * 0.6 + x * 0.13) * 0.7;
   const bend = smooth(-30, -90, z), mid = 87.25 + 15 * bend, half = 16.75 * (1 - bend) - 1.5 * bend;
   let d = max(min(mid - half - x, 21 - z), min(x - mid - half, 5.5 - z)) + wob; // Ontario and Manhattan, the East River winding out of sight, and Brooklyn
   d = min(d, ell(x, z, 6, 7, 19, 5) + wob * 0.4);              // Lake Ontario
-  d = min(d, ell(x, z, -45, 12.5, 4.6, 2.4) + wob * 0.2);          // goose pond
+  if (x < -46) d = min(d, campusWater(x, z) + wob * 0.06);
   d = min(d, max(15 - 5 * smooth(53.5, 56.5, x) - z, 37 - x) + wob * 0.4);                   // harbour
   d = max(d, disc(x, z, 9, 6.4, 2.6), disc(x, z, 13.3, 7.2, 1.8)); // Toronto Islands
   return max(d, disc(x, z, 60, 14.6, 2.9));                    // Liberty Island
@@ -184,7 +194,7 @@ function add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   M.compose(pos.set(x, y, z), quat.setFromEuler(eul.set(rx, ry, rz)), one).premultiply(base);
   const p = g.attributes.position, n = g.attributes.normal;
   col.copy(tint(color));
-  const hard = !lying && !/Sphere|Icosa|Lathe|Tube|Torus|Cylinder|Cone|Circle/.test(geo.type), kind = glow + (hard ? 0 : 10);
+  const hard = !lying && !/Sphere|Icosa|Lathe|Tube|Torus|Cylinder|Cone|Circle/.test(geo.type), kind = glow + (hard || lying ? 0 : 10);
   g.computeBoundingBox(); const size = g.boundingBox.getSize(new THREE.Vector3()).toArray(); g.boundingBox.getCenter(v).applyMatrix4(M); const [rx0, rz0] = root || [v.x, v.z], mid = [v.x, v.y, v.z, root ? rx0 : v.x];
   if (hard && inked) {
     const thin = size.filter((n) => n < 0.17).length;
@@ -303,21 +313,30 @@ function subway(x, z) { // the stairs come up away from us, towards the street, 
 
 /* ---------- roads ---------- */
 const roads = [
-  [2.4, '#b9a5a6', [[-66, 7.3], [-26, 7.1], [-17, 0.2], [24, 0.2], [31, 1.7], [36, 5.3], [58, 5.3], along(-0.6)]],
+  [2.4, '#cdbdb8', [[-66, 7.3], [-26, 7.1], [-17, 0.2], [24, 0.2], [31, 1.7], [36, 5.3], [58, 5.3], along(-0.6)]],
   [2.4, '#c6bfc4', [[-14.6, -8.4], [24, -8.4]]], // the streetcar's street
   [1.6, '#c6bfbb', [[36.6, -3.2], [60, -3.2]]], // the taxis' avenue
-  [2.4, '#b9a5a6', [along(44.4), [115, -9.6]]],
+  [2.4, '#cdbdb8', [along(44.4), [115, -9.6]]],
 ];
 function drawRoad([w, c, pts], i) {
-  const y = 0.03 + i * 0.006;
+  const y = 0.012 + i * 0.004;
   for (let k = 0; k < pts.length; k++) {
     const [x, z] = pts[k];
     if (!k) continue; if (k < pts.length - 1) add(new THREE.CircleGeometry(w / 2, 20), c, x, y, z, -PI / 2);
     const [a, b] = pts[k - 1], len = hypot(x - a, z - b), ang = -Math.atan2(z - b, x - a);
-    add(new THREE.PlaneGeometry(len, w).rotateX(-PI / 2), c, (x + a) / 2, y, (z + b) / 2, 0, ang);
+    add(new THREE.PlaneGeometry(len, w, Math.ceil(len / 0.7), 1).rotateX(-PI / 2), c, (x + a) / 2, y, (z + b) / 2, 0, ang);
   }
 }
 lying = true; roads.forEach(drawRoad); lying = false;
+// Ring Road: round the Mathematics building and the Davis Centre, between the campus and the pond, and back past Engineering 5
+const RING = new THREE.CatmullRomCurve3([[-72.4, 3.2], [-64, 3.15], [-55, 3.15], [-47, 3.2], [-44.5, 1.6], [-44.05, -2], [-44.05, -9], [-45.6, -12.1], [-50, -12.7], [-60, -12.7], [-70, -12.6], [-74.6, -10.4], [-75.6, -5], [-75.5, 0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal').getSpacedPoints(120).map((p) => [p.x, p.z]);
+const ringDist = (x, z) => { let d = 99; if (x < -40 && x > -80 && z > -17 && z < 7) for (let i = 1; i < RING.length; i++) d = min(d, toLine(x, z, RING[i - 1], RING[i])); return d; };
+function ribbon(pts, w, c, y) { // a smooth strip along a line, lying flat
+  const side = pts.map((_, i) => { const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], L = hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / L * w / 2, (b[0] - a[0]) / L * w / 2]; }), p = [];
+  if (pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1]) side[0] = side[side.length - 1] = side[1];
+  for (let i = 1; i < pts.length; i++) { const q = (k, s) => [pts[k][0] + side[k][0] * s, y, pts[k][1] + side[k][1] * s]; p.push(...q(i - 1, 1), ...q(i, 1), ...q(i, -1), ...q(i - 1, 1), ...q(i, -1), ...q(i - 1, -1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); home(); lying = true; add(g, c); lying = false;
+}
 const roadDist = (x, z) => {
   let best = 99;
   for (const [w, , p] of roads) for (let k = 1; k < p.length; k++) {
@@ -373,6 +392,25 @@ const roadDist = (x, z) => {
   at(9, 6.4); cyl('#e9dcc6', 0, 0, 0, 0.42, 0.62, 2.5, 6); cyl('#d8412f', 0, 2.5, 0, 0.55, 0.55, 0.18, 8); glowing(1, () => cyl('#ffe3a1', 0, 2.68, 0, 0.32, 0.32, 0.5, 8)); add(new THREE.ConeGeometry(0.55, 0.5, 8), '#d8412f', 0, 3.43, 0);
 }
 
+// Health Services on the bank of the pond, from a photograph and the campus map: a low concrete block with steep skylights on its roof, and a newer wing with more glass. Then the footbridge where the creek leaves
+const TRAIL = new THREE.CatmullRomCurve3([[-68.6, 15.5], [-66, 15.7], [-62, 15.3], [-58, 15.5], [-55.8, 14.5], [-54.9, 13.4], [-53.1, 13.3], [-51.4, 13.4], [-48.9, 13.6]].map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(48).map((p) => [p.x, p.z]);
+function pondside() {
+  ribbon(TRAIL.filter(([x]) => x < -54.3), 0.75, '#d3c6b4', 0.02); ribbon(TRAIL.filter(([x]) => x > -51.9), 0.75, '#d3c6b4', 0.02);
+  const wall = '#cbbda9', band = '#ddd2c2', roof = '#a9a49b', dark = '#4b5960', { crisp } = build; at(-67.9, 13.3); block(-67.9, 13.3, 3.6, 3.2);
+  box(wall, 0, 0, 0, 3.2, 1.05, 2.6); box(band, 0, 1.05, 0, 3.4, 0.26, 2.8); for (const y of [0.36, 0.7]) stroke([[-1.6, y, 1.31], [1.6, y, 1.31]], 0.25);
+  for (let i = 0; i < 9; i++) { if (i === 4) continue; pane(-1.36 + i * 0.34, 0.6, 1.312, 0.17, 0.72, 0, dark, i % 3 === 0); } for (let i = 0; i < 7; i++) pane(1.612, 0.6, -1.05 + i * 0.34, 0.17, 0.72, PI / 2, dark, i % 3 === 1); box('#6f5b49', 0, 0, 1.3, 0.3, 0.8, 0.05); box(band, 0, 0.82, 1.5, 0.7, 0.06, 0.5);
+  for (const [u, w] of [[-0.75, 1.1], [0.8, 1.1]]) { crisp(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.75, 0], [0.75, 0], [0.75, 0.16], [-0.3, 0.95], [-0.75, 0.95]].map((p) => new THREE.Vector2(...p))), { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(-PI / 2), roof, u, 1.31, 0); for (const k of [-0.27, 0.27]) add(new THREE.PlaneGeometry(0.4, 0.95).rotateX(-0.925), '#9fc6d6', u + k, 1.31 + 0.585, 0.225 + 0.02); } // skylights
+  box('#b8a184', 2.05, 0.1, 0.1, 0.9, 0.08, 2.2); for (const w of [-1, -0.3, 0.4, 1.15]) box('#6b5a4a', 2.45, 0.18, w, 0.05, 0.4, 0.05); box('#6b5a4a', 2.45, 0.56, 0.08, 0.06, 0.05, 2.25); // a deck over the bank
+  at(-71.9, 13); block(-71.9, 13, 4.4, 3); box('#e9e6df', 0, 0, 0, 3.9, 1.95, 2.3); box('#f6f4ee', 0, 1.95, 0, 4.1, 0.12, 2.5); box('#c3bfb8', -0.5, 2.07, -0.3, 1.3, 0.3, 0.9); box('#a5694d', 0, 0, 0.03, 3.94, 0.4, 2.3);
+  for (const y of [0.78, 1.52]) for (let i = 0; i < 8; i++) pane(-1.68 + i * 0.48, y, 1.19, 0.42, 0.5, 0, i % 3 ? '#8fb9c8' : '#a9cfda', (i + (y > 1 ? 1 : 0)) % 3 === 0); stroke([[-1.95, 1.14, 1.16], [1.95, 1.14, 1.16]], 0.5); for (let i = 1; i < 8; i++) stroke([[-1.92 + i * 0.48, 0.42, 1.17], [-1.92 + i * 0.48, 1.93, 1.17]], 0.35);
+  // the footbridge: a low arch of planks between railings
+  at(-53.1, 13.3); const L = 1.75, y = (u) => 0.1 + 0.42 * (1 - (u / L) ** 2), wood = '#b08a62', rail = '#6a5140';
+  for (let i = 0; i < 17; i++) { const u = -L + (i + 0.5) * L * 2 / 17; add(new THREE.BoxGeometry(0.19, 0.06, 0.95), i % 2 ? wood : '#a47e58', u, y(u), 0, 0, 0, Math.atan(-0.84 * u / L ** 2)); }
+  for (const w of [-0.48, 0.48]) { const at2 = (h, k = 14) => Array.from({ length: k + 1 }, (_, i) => { const u = -L + i * L * 2 / k; return new THREE.Vector3(u, y(u) + h, w); }); for (const [h, t] of [[-0.05, 0.05], [0.34, 0.025], [0.6, 0.035]]) { add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at2(h)), 24, t, 6), rail, 0, 0, 0); stroke(at2(h + t).map((p) => p.toArray()), 0.5); } for (let i = 0; i <= 8; i++) { const u = -L + i * L / 4; box(rail, u, y(u) - 0.05, w, i % 4 ? 0.04 : 0.08, i % 4 ? 0.65 : 0.74, i % 4 ? 0.04 : 0.08); } }
+  // cattails along the banks
+  lying = true; for (let i = 0; i < 46; i++) { const p = POND[i % POND.length], q = POND[(i + 1) % POND.length], t = (i * 0.618) % 1, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, k = 1.03 + (i * 0.37 % 1) * 0.05, X = -60 + (x + 60) * k, Z = 12 + (z - 12) * k, h = 0.35 + (i * 0.73 % 1) * 0.3; if (X > -56 && Z > 11.4 && Z < 13) continue; at(X, Z); cyl('#7d8f4a', 0, -0.15, 0, 0.012, 0.018, h + 0.15, 5); if (i % 2) cyl('#7a4f30', 0, h - 0.04, 0, 0.032, 0.032, 0.15, 6); else add(new THREE.ConeGeometry(0.025, 0.5, 4), '#8ba052', 0.05, h * 0.55, 0.02, 0, 0, -0.25); }
+  lying = false; home();
+}
 const paved = []; // where there is no grass
 function pave(x0, x1, z0, z1, size, tones, y = 0.022) { // slabs, each a slightly different shade, with the joints pencilled in
   home(); paved.push([x0, x1, z0, z1]); const nx = Math.round((x1 - x0) / size), nz = max(1, Math.round((z1 - z0) / size)), w = (x1 - x0) / nx, d = (z1 - z0) / nz;
@@ -382,18 +420,21 @@ function pave(x0, x1, z0, z1, size, tones, y = 0.022) { // slabs, each a slightl
 /* ---------- Waterloo, in autumn ---------- */
 {
   // campus, from the map: north is up, drawn a little closer together than it is
-  const spots = { 'Engineering 3': [-43.8, -14.4, 0.032, 0.13, { wall: '#c79a7c' }], 'Engineering 6': [-27.4, -10.4, 0.05, 0.28, { floors: 0.9, wall: '#cfd8d8' }],
-    'Dana Porter Library': [-55.6, 13.6, 0.045, 0.15, { floors: 0.4, wall: '#dcc7a2' }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06, { wall: '#c79a7c' }], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08, { wall: '#d0a888' }], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08, { wall: '#d0a888' }] };
+  const spots = { 'Engineering 3': [-54.5, -17.4, 0.032, 0.13, { wall: '#c79a7c' }], 'Engineering 6': [-27.4, -10.4, 0.05, 0.28, { floors: 0.9, wall: '#cfd8d8' }],
+    'Dana Porter Library': [-45.8, 15.4, 0.045, 0.11, { floors: 0.4, wall: '#dcc7a2' }], 'Engineering 2': [-39.4, 16.2, 0.033, 0.06, { wall: '#c79a7c' }], 'Carl A. Pollock Hall': [-34.6, 14, 0.033, 0.08, { wall: '#d0a888' }], 'Douglas Wright Engineering Building': [-28.6, 14, 0.033, 0.08, { wall: '#d0a888' }] };
   for (const b of city.uw) { if (!spots[b[0]]) continue; const [x, z, k, tall, o] = spots[b[0]]; plain(b, x, z, k, tall, o); }
-  build.mathematics(-59.9, -8); build.davisCentre(-49, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
+  build.mathematics(-62, -8); build.davisCentre(-51.1, -8); build.engineering5(-40.2, -8.2); build.engineering7(-32, -8); build.glassBridge(-37.7, -35.4, -6.6, 2.5);
   home();
   // the campus is paved: concrete slabs and bands of red brick, right up to the walls
   const concrete = ['#cfc6b8', '#c6bdae', '#d6cec1', '#cbc1b1'], brick = ['#c79a86', '#bd8d79', '#cda28f'];
-  pave(-64.4, -27.2, -17.6, -3.4, 1.24, concrete); pave(-64.4, -27.2, -3.4, -2.2, 0.62, brick); // from the buildings to the tracks
-  pave(-64.4, -27.2, 0.2, 1.4, 1.24, concrete); for (const x of [-54, -44.2, -34.4]) pave(x - 1.24, x + 1.24, -2.2, 0.2, 0.62, concrete, 0.045); // the sidewalk on this side, and the crossings
-  pave(-59.4, -51.96, 10.6, 18, 1.24, concrete); pave(-42.2, -38.48, 14.8, 18.6, 1.24, concrete); pave(-38.48, -24.84, 11.2, 18.6, 1.24, concrete);
+  for (const [a, b, back] of [[-66.4, -45.24, -11.6], [-42.8, -27.2, -17.6]]) { pave(a, b, back, -3.4, 1.24, concrete); pave(a, b, -3.4, -2.2, 0.62, brick); pave(b === -27.2 ? a : -73, b, 0.2, 1.4, 1.24, concrete); } // up to the tracks, and a sidewalk on the other side, with Ring Road running between
+  for (const x of [-56.5, -34.4]) pave(x - 1.24, x + 1.24, -2.2, 0.2, 0.62, concrete, 0.045); // crossings
+  pave(-48.9, -42.7, 12.4, 18.6, 1.24, concrete); pave(-41.5, -24.84, 11.2, 18.6, 1.24, concrete);
+  ribbon(RING, 2.3, '#d8d3cb', 0.026); ribbon(RING, 2, '#aeacad', 0.032); lying = true; for (const x of [-75.55, -44.08]) box('#aeacad', x, 0, -1, 2, 0.088, 1.9); lying = false; // asphalt between pale curbs, level with the rails where it crosses them
+  for (let i = 0; i < RING.length - 1; i += 2) { const [p, q] = [RING[i], RING[i + 1]]; if (abs(p[1] + 1) < 1.6) continue; ribbon([p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]], 0.07, '#e9c45c', 0.04); }
+  pondside();
   // the ION line: concrete ties in gravel, two rails, and a stop
-  lying = true; add(new THREE.PlaneGeometry(58, 1.75).rotateX(-PI / 2), '#cdc5b8', -49, 0.036, -1); lying = false;
+  lying = true; add(new THREE.PlaneGeometry(58, 1.75, 80, 1).rotateX(-PI / 2), '#cdc5b8', -49, 0.036, -1); lying = false;
   for (let x = -77.6; x < -20.4; x += 0.5) box('#e4dfd4', x, 0.03, -1, 0.2, 0.05, 1.3);
   for (const z of [-1.4, -0.6]) { box('#7d6a60', -49, 0.08, z, 58, 0.07, 0.07); stroke([[-78, 0.16, z - 0.03], [-20, 0.16, z - 0.03]], 0.4); }
   for (let i = 0; i < 260; i++) { const x = -78 + rnd() * 58, z = -1 + (rnd() < 0.5 ? -1 : 1) * (0.68 + rnd() * 0.17); stroke([[x, 0.05, z], [x + 0.05, 0.05, z + 0.02]], 0.6); }
@@ -403,25 +444,28 @@ function pave(x0, x1, z0, z1, size, tones, y = 0.022) { // slabs, each a slightl
 }
 
 /* ---------- the gateway to the university (its lettering comes later) ---------- */
-const GATE = [[-69.7, 1.5, 2.7], [-67.6, 1.75, 3.3], [-65.1, 2.2, 4.1]], GATE_Z = -3.6;
+const GATE = [[-71.9, 1.5, 2.7], [-69.8, 1.75, 3.3], [-67.3, 2.2, 4.1]], GATE_Z = -3.6;
 for (const [x, w, h] of GATE) { at(x, GATE_Z); build.panel(w, h, w * 0.24); block(x, GATE_Z, w, 0.6); }
-at(-67.3, GATE_Z); add(new THREE.CylinderGeometry(3.7, 3.8, 0.12, 40).scale(1, 1, 0.26), '#8a5a3e'); block(-67.3, GATE_Z, 7.4, 1.8);
+at(-69.5, GATE_Z); add(new THREE.CylinderGeometry(3.7, 3.8, 0.12, 40).scale(1, 1, 0.26), '#8a5a3e'); block(-69.5, GATE_Z, 7.4, 1.8);
 
 /* ---------- trees, by season ---------- */
 const spring = ['#f4b4c2', '#f8cbd3', '#eba3b4'], fall = ['#e0812f', '#efae45', '#d2503c', '#f2c14e'], summer = ['#7fbf62', '#97cc6e', '#6cae5c'];
 const winterW = (x, z) => smooth(-22, -14, x) * smooth(29, 22, x) * smooth(9, -1, z) * smooth(-70, -52, z);
 const grown = trees(phone), grove = new Map(); // which tree stands where, by kind
-function tree(x, z, s = 1) {
+function tree(x, z, s = 1, own = false) { // own: placed by hand
   if (!free(x, z)) return;
   if ((x > -21 && x < 35 && z > 4) || (x > 24.5 && x < 34 && z < -14.5 && z > -40)) return; // the lake and the falls stay in view
+  if (!own) {
   if (x < -24 && z > -7 && z < 0.5) return; // nor in front of the campus
-  if (z > 11 && x > -58 && x < -42) return; // an open view of the Davis Centre across the pond
+  if (z > 11 && x > -58 && x < -42) return; // an open view of the Davis Centre
   if (z > 3 && z < (x < -24 ? 18.6 : 13) && (x < -24 || x > 34)) return; // nothing tall between the camera and the path
   for (let k = 0.5; k < 6; k += 0.5) if (roadDist(x, z - k) < 1.7) return; // keep the view of the path clear
+  }
   const w = winterW(x, z), r = rnd() * 6;
   const set = x < -23 ? fall : x > 29 && x < 102 ? spring : summer, pick = rnd(), other = rnd(), far = z < -21 ? 'Far' : '';
   const kind = (w > 0.5 ? (pick < 0.55 ? 'spruce' : 'bare') : set === spring && pick < 0.7 ? 'cherry' : 'maple') + far, list = grown[kind], key = kind + floor(other * list.length);
-  if (z > 18 && x > -62 && x < -24) return; // the campus courts stay open
+  if (!own && z > 9 && x > -80 && x < -24) return; // the campus courts and the pond stay open
+  if (ringDist(x, z) < 1.7) return;
   if (!grove.has(key)) grove.set(key, { ...list[floor(other * list.length)], at: [] });
   grove.get(key).at.push([x, z, r, s, w > 0.5 ? '#ffffff' : kind.startsWith('maple') && set === spring ? summer[floor(other * 30) % 3] : set[floor(pick * 40) % set.length]]);
   block(x, z, 0.1, 0.1);
@@ -436,6 +480,7 @@ for (let i = 0, n = 0; i < 2600 && n < 175; i++) {
   tree(x, z, 0.8 + rnd() * 0.6); n++;
 }
 
+[[-75.6, 13.4, 1], [-74.4, 16.4, 0.9], [-78, 5.6, 1.1]].forEach(([x, z, k]) => tree(x, z, k, true)); // by the pond
 // further off, behind each city
 { const back = skyline(kit); back.waterloo(); back.toronto(); back.border(); back.newYork(); back.brooklyn(); home(); }
 for (let i = 0; i < 300; i++) { const x = -112 + rnd() * 252, z = -17 - rnd() * 48; if ((x > -23 && x < 24 && z > -26) || (x > 34 && x < 104 && rnd() < 0.8)) continue; tree(x, z, 0.8 + rnd() * 0.7); }
@@ -505,12 +550,15 @@ for (const [g, west] of stills) { const m = new THREE.Mesh(g, stillMat); m.custo
 
 /* ---------- lines on the ground: shores ---------- */
 base.identity(); root = null;
-for (let i = -139; i < 144; i += 0.5) for (let j = i > 60 && i < 128 ? -94 : 1; j < 24; j += 0.5) { // only where there is water
+const FINE = [-92, -48, 8.4, 27]; // the pond and the creek need a finer grid
+const trace = (i, j, s) => {
   // trace the shore through a grid
-  const q = [[i, j], [i + 0.5, j], [i + 0.5, j + 0.5], [i, j + 0.5]], d = q.map(([x, z]) => shore(x, z) + 0.1), cross = [];
+  const q = [[i, j], [i + s, j], [i + s, j + s], [i, j + s]], d = q.map(([x, z]) => shore(x, z) + 0.1), cross = [];
   for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; if (d[k] > 0 !== d[n] > 0) { const t = d[k] / (d[k] - d[n]); cross.push([q[k][0] + (q[n][0] - q[k][0]) * t, -0.36, q[k][1] + (q[n][1] - q[k][1]) * t]); } }
-  if (cross.length === 2) stroke(cross, 0.9);
-}
+  if (cross.length === 2) stroke(cross, s < 0.5 ? 0.6 : 0.9);
+};
+const fine = (i, j) => i >= FINE[0] && i < FINE[1] && j >= FINE[2] - 0.4 && j < FINE[3];
+for (let i = -139; i < 144; i += 0.5) for (let j = i > 60 && i < 128 ? -94 : 1; j < 24; j += 0.5) if (fine(i, j) && j < 21) { for (const a of [0, 0.25]) for (const b of [0, 0.25]) trace(i + a, j + b, 0.25); } else trace(i, j, 0.5); // only where there is water
 inkStrokes();
 
 /* ---------- ground and water ---------- */
@@ -519,7 +567,7 @@ inkStrokes();
   // the colour of the ground: autumn fields, snow, spring grass and pavement
   const paint = (g, wet) => { const p = g.attributes.position, c = new Float32Array(p.count * 3), k = new THREE.Color(); for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), d = wet ? shore(x, z) : 9, n = sin(x * 0.8 + z * 0.5) * sin(z * 0.9 - x * 0.3);
-    if (wet) p.setY(i, clamp((d - 0.5) * 0.7, -2.2, 0));
+    if (wet) p.setY(i, wet === 'under' && x > FINE[0] + 0.6 && x < FINE[1] - 0.6 && z > FINE[2] + 0.6 ? -3 : x < -47 && d < 0.5 && z < 19.5 ? clamp((d - 0.25) * 1.5, -1.3, hypot(x + 61.6, z - 11.5) < 1.5 ? -0.35 : 0) : clamp((d - 0.5) * 0.7, -2.2, 0));
     k.set('#86b25a').lerp(t.set('#76a44e'), n * 0.5 + 0.5);
     k.lerp(t.set(n > 0 ? '#9fae56' : '#93a44e'), smooth(-20, -27, x));
     k.lerp(t.set('#b7bb6c'), smooth(-15, -34, z) * smooth(-20, -27, x) * 0.75);
@@ -527,16 +575,17 @@ inkStrokes();
     k.lerp(t.set('#f0e2d0'), smooth(35.6, 37, x) * smooth(72, 71, x) * smooth(12, 11, z)); k.lerp(t.set('#eadfce'), smooth(102, 103, x) * smooth(3, 2, z) * smooth(134, 128, x));
     k.lerp(t.set(n > 0 ? '#f9fcfe' : '#edf4fa'), winterW(x, z));
     k.lerp(t.set('#a9c284'), smooth(-44, -92, z) * 0.92);
-    if (wet) { k.lerp(t.set('#f3dfae'), smooth(1.3, 0.7, d) * (1 - winterW(x, z))); k.lerp(t.set('#7fb2ad'), smooth(0, -1, d) * 0.8); k.lerp(t.set('#2f6d93'), smooth(-0.7, -2.7, d)); }
+    if (wet) { k.lerp(t.set('#f3dfae'), smooth(1.3, 0.7, d) * (1 - winterW(x, z)) * (x < -47 && z < 18 && hypot((x + 61.6) / 1.4, (z - 11.5) / 0.9) > 1 ? 0.12 : 1)); k.lerp(t.set('#7fb2ad'), smooth(0, -1, d) * 0.8); k.lerp(t.set('#2f6d93'), smooth(-0.7, -2.7, d)); }
     k.toArray(c, i * 3);
   } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g; };
-  const g = paint(near, true), soil = pen(ground(), 'ground');
+  const g = paint(near, 'under'), pondland = paint(new THREE.PlaneGeometry(FINE[1] - FINE[0], FINE[3] - FINE[2], 220, 93).rotateX(-PI / 2).translate((FINE[0] + FINE[1]) / 2, 0, (FINE[2] + FINE[3]) / 2), true), soil = pen(ground(), 'ground');
   for (const [a, b, z0, z1] of [[-700, 60, -30.9, -700], [128, 700, -30.9, -700], [60, 128, -94.9, -700], [-330, -139.9, 24, -30.9], [145.9, 330, 5, -30.9]]) { const m = new THREE.Mesh(paint(new THREE.PlaneGeometry(b - a, z0 - z1, Math.round((b - a) / 4), max(1, Math.round((z0 - z1) / 6))).rotateX(-PI / 2).translate((a + b) / 2, 0, (z0 + z1) / 2)), soil); m.receiveShadow = true; scene.add(m); } // the country behind
   { const m = new THREE.Mesh(paint(new THREE.PlaneGeometry(68, 64.1, 90, 86).rotateX(-PI / 2).translate(94, 0, -62.95), true), soil); m.receiveShadow = true; scene.add(m); } // the river upstream
   const land = new THREE.Mesh(g, soil); land.receiveShadow = true;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-PI / 2), pen(surface(), 'ground'));
   sea.position.y = -0.42; sea.receiveShadow = true;
   const deep = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-PI / 2), pen(new THREE.MeshLambertMaterial({ color: '#2f6d93' }), 'ground')); deep.position.y = -2.25; // reaches further than the surface, so bare sky never shows through undrawn water
+  { const m = new THREE.Mesh(pondland, soil); m.receiveShadow = true; scene.add(m); }
   scene.add(land, sea, deep);
 }
 
@@ -649,7 +698,7 @@ const clouds = Array.from({ length: 13 }, (_, i) => { const w = 15 + (i * 7 % 5)
 /* ---------- grass: tufts standing up out of the lawns ---------- */
 {
   const spots = [], greens = ['#6f9c47', '#7fae52', '#5f8d42', '#8cb85c'].map((c) => new THREE.Color(c)), fallen = ['#98a852', '#aab35c', '#8a9c4a'].map((c) => new THREE.Color(c)), turn = (n) => new THREE.Matrix4().makeRotationY(n);
-  for (let i = 0; i < 26000 && spots.length < (phone ? 3000 : 7500); i++) { const x = -75 + random() * 215, z = -16 + random() * 37; if (!free(x, z) || paved.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) || roadDist(x, z) < 0.15 || winterW(x, z) > 0.15 || shore(x, z) < 1.5 || (x > 35 && x < 74 && z < 11.6) || (x > 101 && z < 3 && x < 131) || (abs(z + 1) < 1.1 && x < -20)) continue; spots.push([x, z, random() * 6, 0.5 + random() * 0.6]); }
+  for (let i = 0; i < 26000 && spots.length < (phone ? 3000 : 7500); i++) { const x = -75 + random() * 215, z = -16 + random() * 37; if (!free(x, z) || paved.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) || roadDist(x, z) < 0.15 || winterW(x, z) > 0.15 || shore(x, z) < 1.5 || (x > 35 && x < 74 && z < 11.6) || (x > 101 && z < 3 && x < 131) || (abs(z + 1) < 1.1 && x < -20) || ringDist(x, z) < 1.25 || (z > 12.5 && TRAIL.some(([a, b]) => hypot(x - a, z - b) < 0.6))) continue; spots.push([x, z, random() * 6, 0.5 + random() * 0.6]); }
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, depthWrite: false }); m.userData.faint = 0.99; // no depth of its own, so that no blade gets an outline
    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;'); };
   scatter(tuft(), pen(m, 'pieces'), spots, { open: true, order: 1, x: (p) => p[0], matrix: ([x, z, a, k]) => turn(a).scale(new THREE.Vector3(k, k, k)).setPosition(x, 0, z), root: ([x, z]) => [x, 0.1, z, x + 2], color: ([x], i) => (x < -24 ? fallen[i % 3] : greens[i % 4]) });
